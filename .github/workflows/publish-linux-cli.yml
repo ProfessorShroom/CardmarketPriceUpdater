@@ -39,7 +39,7 @@ jobs:
           # to the release for that tag, creating it if it doesn't exist yet
           # (so it doesn't matter whether this job or another one runs first).
           tag_name: ${{ github.ref_name }}
-          name: "Cardmarket Price Updater ${{ github.ref_name }}"
+          name: "Cardmarket Price Updater ${{ github.ref_name }}${{ contains(github.ref_name, 'b') && ' Beta' || '' }}"
           prerelease: ${{ contains(github.ref_name, 'b') }}
           files: CardmarketPriceUpdater-linux-x64.tar.gz
         env:

@@ -38,10 +38,11 @@ jobs:
           fi
           cat notes.md
 
+          TITLE="Cardmarket Price Updater ${TAG}"
           FLAGS=()
-          case "$VERSION" in *b*) FLAGS+=(--prerelease) ;; esac
+          case "$VERSION" in *b*) FLAGS+=(--prerelease); TITLE="${TITLE} Beta" ;; esac
 
           if gh release view "$TAG" > /dev/null 2>&1 || \
-             ! gh release create "$TAG" --title "Cardmarket Price Updater ${TAG}" --notes-file notes.md "${FLAGS[@]}"; then
-            gh release edit "$TAG" --notes-file notes.md "${FLAGS[@]}"
+             ! gh release create "$TAG" --title "$TITLE" --notes-file notes.md "${FLAGS[@]}"; then
+            gh release edit "$TAG" --title "$TITLE" --notes-file notes.md "${FLAGS[@]}"
           fi
