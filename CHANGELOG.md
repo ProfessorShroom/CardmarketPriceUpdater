@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.2.0.0
+
+### Added
+- Added a Recent button to the Update Prices tab to update a spreadsheet you've used before without browsing for it.
+
+### Changed
+- Collection is now the first tab, so it's what you see when the app opens.
+
 ## 4.1.0.0
 
 ### Added

@@ -85,12 +85,19 @@
 
     <Grid>
       <TabControl x:Name="Tabs" Padding="0" Margin="0">
+        <TabItem Header="Collection">
+          <local:CollectionView x:Name="Collection" />
+        </TabItem>
+
         <TabItem Header="Update Prices">
           <DockPanel>
             <Border DockPanel.Dock="Top" Background="#282828" Padding="12,10">
               <WrapPanel Orientation="Horizontal">
                 <Button x:Name="StartButton" Classes="flat" Content="Get Prices (Browse Files)"
-                        Margin="0,0,10,4" VerticalAlignment="Center" />
+                        Margin="0,0,8,4" VerticalAlignment="Center" />
+                <Button x:Name="UpdateRecentButton" Classes="flat" Content="Recent ▾" IsEnabled="False"
+                        Margin="0,0,10,4" VerticalAlignment="Center"
+                        ToolTip.Tip="Update the prices in a spreadsheet you've used before" />
 
                 <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,10,4" VerticalAlignment="Center">
                   <ToggleButton x:Name="CurrencyGbp" Classes="currency" Content="£" IsChecked="True" />
@@ -122,10 +129,6 @@
                        VerticalContentAlignment="Top" />
             </Border>
           </DockPanel>
-        </TabItem>
-
-        <TabItem Header="Collection">
-          <local:CollectionView x:Name="Collection" />
         </TabItem>
       </TabControl>
 

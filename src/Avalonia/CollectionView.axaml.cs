@@ -522,6 +522,10 @@ namespace Cardmarket_Price_Updater
             }
         }
 
+        public event Action<IReadOnlyList<string>>? RecentFilesChanged;
+
+        public IReadOnlyList<string> RecentFiles => _recent;
+
         public void AddRecent(string path) => ShowRecent(AppConfig.AddRecentFile(path));
 
         private List<string> _recent = new();
@@ -578,6 +582,7 @@ namespace Cardmarket_Price_Updater
             RecentButton.Flyout = _recent.Count > 0 ? menu : null;
             RecentButton.IsEnabled = _recent.Count > 0;
             RecentSection.IsVisible = _data == null && _recent.Count > 0;
+            RecentFilesChanged?.Invoke(_recent);
         }
 
         private void PopulateGames()

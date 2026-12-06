@@ -69,6 +69,8 @@ namespace Cardmarket_Price_Updater
             VersionLink.Click += (_, __) => OpenUrl(_updateDownloadUrl ?? "https://professorshroom.com/projects/Cardmarket_Price_Updater/#changelog");
 
             StartButton.Click += StartButton_Click;
+            Collection.RecentFilesChanged += ShowUpdateRecent;
+            ShowUpdateRecent(Collection.RecentFiles);
 
             // ---------------- CLOSE BUTTON ----------------
             CloseButton.Click += (_, __) => Close();
@@ -157,7 +159,30 @@ namespace Cardmarket_Price_Updater
             if (files.Count == 0)
                 return;
 
-            StartButton.IsEnabled = false;
+            await RunUpdatesAsync(files.Select(f => f.Path.LocalPath).ToList());
+        }
+
+        private void ShowUpdateRecent(IReadOnlyList<string> files)
+        {
+            var menu = new MenuFlyout();
+            foreach (string file in files)
+            {
+                var item = new MenuItem { Header = System.IO.Path.GetFileName(file) };
+                ToolTip.SetTip(item, file);
+                item.Click += async (_, __) => await RunUpdatesAsync(new[] { file });
+                menu.Items.Add(item);
+            }
+
+            UpdateRecentButton.Flyout = files.Count > 0 ? menu : null;
+            UpdateRecentButton.IsEnabled = files.Count > 0 && StartButton.IsEnabled;
+        }
+
+        private async Task RunUpdatesAsync(IReadOnlyList<string> paths)
+        {
+            if (!StartButton.IsEnabled)
+                return;
+
+            StartButton.IsEnabled = UpdateRecentButton.IsEnabled = false;
             try
             {
                 OutputBox.Text = string.Empty;
@@ -172,9 +197,8 @@ namespace Cardmarket_Price_Updater
                 _config.EmbedImages = ImagesCheck.IsChecked == true;
                 _config.Save();
 
-                foreach (var file in files)
+                foreach (string path in paths)
                 {
-                    string path = file.Path.LocalPath;
                     AppendLog($"Starting Update: {path}");
 
                     await Task.Run(() =>
@@ -187,7 +211,7 @@ namespace Cardmarket_Price_Updater
 
                 AppendLog("All files complete.");
 
-                string last = files[^1].Path.LocalPath;
+                string last = paths[^1];
                 if (Collection.CurrentPath == null || PathsEqual(Collection.CurrentPath, last))
                     _ = Collection.LoadAsync(last);
             }
@@ -198,6 +222,7 @@ namespace Cardmarket_Price_Updater
             finally
             {
                 StartButton.IsEnabled = true;
+                UpdateRecentButton.IsEnabled = Collection.RecentFiles.Count > 0;
             }
         }
 
