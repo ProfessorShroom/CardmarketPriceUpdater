@@ -117,6 +117,10 @@ namespace Cardmarket_Price_Updater.Core
             ["JMP"] = new[] { "JUMP" },
             ["LC01"] = new[] { "LC25" },
             ["711D"] = new[] { "711C" },
+            ["STAX"] = new[] { "STAS" },
+            ["2017"] = new[] { "WCS" },
+            ["WCPS"] = new[] { "WCS" },
+            ["JMPS"] = new[] { "JUMP" },
         };
 
         public CardImageProvider(HttpClient http, Action<string>? log = null, string? cacheDir = null)

@@ -178,14 +178,20 @@ namespace Cardmarket_Price_Updater
 
             Log("ALL FILES COMPLETE");
 
-            if (!quiet)
+            if (!quiet && !Console.IsInputRedirected)
             {
-                Console.WriteLine("Press any key to exit...");
-                DateTime end = DateTime.Now.AddSeconds(15);
-                while (DateTime.Now < end)
+                try
                 {
-                    if (Console.KeyAvailable) { Console.ReadKey(true); break; }
-                    Thread.Sleep(100);
+                    Console.WriteLine("Press any key to exit...");
+                    DateTime end = DateTime.Now.AddSeconds(15);
+                    while (DateTime.Now < end)
+                    {
+                        if (Console.KeyAvailable) { Console.ReadKey(true); break; }
+                        Thread.Sleep(100);
+                    }
+                }
+                catch (InvalidOperationException)
+                {
                 }
             }
         }
