@@ -28,6 +28,15 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="4.1.0.0" date="2026-12-06">
+      <description>
+        <ul>
+          <li>The last spreadsheet you used now opens in the Collection tab when the app starts.</li>
+          <li>Added a Recent button to the Collection tab for reopening spreadsheets you've opened or updated before, with an option to clear the list.</li>
+          <li>When no spreadsheet is open, the Collection tab lists your recent spreadsheets so you can open one with a single click.</li>
+        </ul>
+      </description>
+    </release>
     <release version="4.0.0.0" date="2026-11-26">
       <description>
         <ul>

@@ -187,6 +187,18 @@ Run the executable from a terminal using these commands for headless use (same o
 
 #### Latest Update
 
+**Version 4.1.0.0**
+
+- **_4.1.0.0_** The last spreadsheet you used now opens in the Collection tab when the app starts.
+- **_4.1.0.0_** Added a Recent button to the Collection tab for reopening spreadsheets you've opened or updated before, with an option to clear the list.
+- **_4.1.0.0_** When no spreadsheet is open, the Collection tab lists your recent spreadsheets so you can open one with a single click.
+
+
+#### Older Updates
+
+<details markdown="1">
+<summary><strong>Version 4.x - The Collection Update</strong></summary>
+
 **Version 4.0.0.0 - The Collection Update**
 
 - **_4.0.0.0_** Added a Collection tab that shows every card in a spreadsheet as a tile with its image, set, rarity, price, edition and what you paid for it.
@@ -204,8 +216,7 @@ Run the executable from a terminal using these commands for headless use (same o
 - **_4.0.0.0_** Log lines in the app and the CLI no longer show the time twice.
 - **_4.0.0.0_** The template's Total Cards now counts every card rather than only owned ones, so % of Cards Owned is correct.
 
-
-#### Older Updates
+</details>
 
 <details markdown="1">
 <summary><strong>Version 3.x - The .NET 10 Update</strong></summary>
