@@ -28,6 +28,14 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="4.2.0.1" date="2026-12-06">
+      <description>
+        <ul>
+          <li>Card images are now found for the 2-Player Starter Set (STAX), the 2006-2007 and 2017 World Championship prize cards (WCPS, 2017) and the Shonen Jump Scholastic and Jump Pack promos (JMPS), whose images Cardmarket keeps under a different set code.</li>
+          <li>The command line no longer crashes at "Press any key to exit..." when it's run without a console, for example from a script or a scheduled task.</li>
+        </ul>
+      </description>
+    </release>
     <release version="4.2.0.0" date="2026-12-06">
       <description>
         <ul>
