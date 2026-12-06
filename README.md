@@ -187,17 +187,22 @@ Run the executable from a terminal using these commands for headless use (same o
 
 #### Latest Update
 
-**Version 4.1.0.0**
+**Version 4.2.0.0**
 
-- **_4.1.0.0_** The last spreadsheet you used now opens in the Collection tab when the app starts.
-- **_4.1.0.0_** Added a Recent button to the Collection tab for reopening spreadsheets you've opened or updated before, with an option to clear the list.
-- **_4.1.0.0_** When no spreadsheet is open, the Collection tab lists your recent spreadsheets so you can open one with a single click.
+- **_4.2.0.0_** Added a Recent button to the Update Prices tab to update a spreadsheet you've used before without browsing for it.
+- **_4.2.0.0_** Collection is now the first tab, so it's what you see when the app opens.
 
 
 #### Older Updates
 
 <details markdown="1">
 <summary><strong>Version 4.x - The Collection Update</strong></summary>
+
+**Version 4.1.0.0**
+
+- **_4.1.0.0_** The last spreadsheet you used now opens in the Collection tab when the app starts.
+- **_4.1.0.0_** Added a Recent button to the Collection tab for reopening spreadsheets you've opened or updated before, with an option to clear the list.
+- **_4.1.0.0_** When no spreadsheet is open, the Collection tab lists your recent spreadsheets so you can open one with a single click.
 
 **Version 4.0.0.0 - The Collection Update**
 
