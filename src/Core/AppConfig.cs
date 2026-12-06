@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -29,6 +31,61 @@ namespace Cardmarket_Price_Updater.Core
 
         [JsonPropertyName("backupRetentionCount")]
         public int BackupRetentionCount { get; set; } = 5;
+
+        public const int MaxRecentFiles = 10;
+
+        [JsonPropertyName("recentFiles")]
+        public List<string> RecentFiles { get; set; } = new();
+
+        [JsonPropertyName("openLastFileOnStartup")]
+        public bool OpenLastFileOnStartup { get; set; } = true;
+
+        [JsonIgnore]
+        public string? LastFile => ExistingRecentFiles().FirstOrDefault();
+
+        public IEnumerable<string> ExistingRecentFiles() =>
+            RecentFiles.Where(f => !string.IsNullOrWhiteSpace(f) && File.Exists(f));
+
+        private static StringComparer PathComparer =>
+            OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+
+        public static List<string> AddRecentFile(string path)
+        {
+            string full = Path.GetFullPath(path);
+            var config = Load();
+            config.RecentFiles.RemoveAll(f => PathComparer.Equals(f, full));
+            config.RecentFiles.Insert(0, full);
+            if (config.RecentFiles.Count > MaxRecentFiles)
+                config.RecentFiles.RemoveRange(MaxRecentFiles, config.RecentFiles.Count - MaxRecentFiles);
+            TrySave(config);
+            return config.RecentFiles;
+        }
+
+        public static List<string> RemoveRecentFile(string path)
+        {
+            var config = Load();
+            config.RecentFiles.RemoveAll(f => PathComparer.Equals(f, path));
+            TrySave(config);
+            return config.RecentFiles;
+        }
+
+        public static void ClearRecentFiles()
+        {
+            var config = Load();
+            config.RecentFiles.Clear();
+            TrySave(config);
+        }
+
+        private static void TrySave(AppConfig config)
+        {
+            try
+            {
+                config.Save();
+            }
+            catch
+            {
+            }
+        }
 
         private static readonly JsonSerializerOptions JsonOptions = new()
         {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.1.0.0
+
+### Added
+- The last spreadsheet you used now opens in the Collection tab when the app starts.
+- Added a Recent button to the Collection tab for reopening spreadsheets you've opened or updated before, with an option to clear the list.
+- When no spreadsheet is open, the Collection tab lists your recent spreadsheets so you can open one with a single click.
+
 ## 4.0.0.0 - The Collection Update
 
 ### Added

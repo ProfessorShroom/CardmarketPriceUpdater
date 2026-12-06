@@ -190,6 +190,7 @@ namespace Cardmarket_Price_Updater
             GameFilter.SelectedIndex = 0;
 
             OpenButton.Click += async (_, __) => await PickAndOpenAsync();
+            ShowRecent(AppConfig.Load().RecentFiles);
             ReloadButton.Click += async (_, __) => { if (_path != null) await LoadAsync(_path); };
 
             SearchBox.TextChanged += (_, __) => Refresh();
@@ -475,7 +476,8 @@ namespace Cardmarket_Price_Updater
         {
             OpenButton.IsEnabled = ReloadButton.IsEnabled = false;
             EmptyText.Text = "Loading...";
-            EmptyText.IsVisible = true;
+            EmptyPanel.IsVisible = true;
+            RecentSection.IsVisible = false;
             CardList.ItemsSource = null;
 
             try
@@ -489,6 +491,7 @@ namespace Cardmarket_Price_Updater
                 _data = data;
                 _tiles = tiles;
                 _path = path;
+                AddRecent(path);
 
                 FileText.Text = Path.GetFileName(path) +
                         (data.SheetName.Length > 0 ? $" - {data.SheetName}" : "");
@@ -509,13 +512,72 @@ namespace Cardmarket_Price_Updater
                 _tiles = new();
                 Select(null);
                 EmptyText.Text = $"Could not open {Path.GetFileName(path)}:{Environment.NewLine}{ex.Message}";
-                EmptyText.IsVisible = true;
+                EmptyPanel.IsVisible = true;
             }
             finally
             {
                 OpenButton.IsEnabled = true;
                 ReloadButton.IsEnabled = _path != null;
+                RecentSection.IsVisible = _data == null && _recent.Count > 0;
             }
+        }
+
+        public void AddRecent(string path) => ShowRecent(AppConfig.AddRecentFile(path));
+
+        private List<string> _recent = new();
+
+        private void ShowRecent(IEnumerable<string> files)
+        {
+            _recent = files.Where(f => !string.IsNullOrWhiteSpace(f) && File.Exists(f)).ToList();
+
+            RecentList.Children.Clear();
+            var menu = new MenuFlyout();
+
+            foreach (string file in _recent)
+            {
+                string name = Path.GetFileName(file);
+                string folder = Path.GetDirectoryName(file) ?? string.Empty;
+
+                var row = new Button
+                {
+                    Classes = { "recent" },
+                    Content = new StackPanel
+                    {
+                        Spacing = 2,
+                        Children =
+                        {
+                            new TextBlock { Text = name, Foreground = Brushes.White, FontWeight = FontWeight.SemiBold,
+                                            TextTrimming = TextTrimming.CharacterEllipsis },
+                            new TextBlock { Text = folder, Classes = { "muted" },
+                                            TextTrimming = TextTrimming.CharacterEllipsis }
+                        }
+                    }
+                };
+                ToolTip.SetTip(row, file);
+                row.Click += async (_, __) => await LoadAsync(file);
+                RecentList.Children.Add(row);
+
+                var item = new MenuItem { Header = name };
+                ToolTip.SetTip(item, file);
+                item.Click += async (_, __) => await LoadAsync(file);
+                menu.Items.Add(item);
+            }
+
+            if (_recent.Count > 0)
+            {
+                menu.Items.Add(new Separator());
+                var clear = new MenuItem { Header = "Clear recent spreadsheets" };
+                clear.Click += (_, __) =>
+                {
+                    AppConfig.ClearRecentFiles();
+                    ShowRecent(Array.Empty<string>());
+                };
+                menu.Items.Add(clear);
+            }
+
+            RecentButton.Flyout = _recent.Count > 0 ? menu : null;
+            RecentButton.IsEnabled = _recent.Count > 0;
+            RecentSection.IsVisible = _data == null && _recent.Count > 0;
         }
 
         private void PopulateGames()
@@ -591,7 +653,8 @@ namespace Cardmarket_Price_Updater
             ShowingText.Text = $"{shown.Count} of {_tiles.Count} cards";
             ShownValueText.Text = CardTile.Money(shown.Sum(t => t.Card.Price ?? 0m), cur);
 
-            EmptyText.IsVisible = shown.Count == 0;
+            EmptyPanel.IsVisible = shown.Count == 0;
+            RecentSection.IsVisible = false;
             EmptyText.Text = _tiles.Count == 0
                 ? "No cards found in this spreadsheet."
                 : "No cards match these filters.";

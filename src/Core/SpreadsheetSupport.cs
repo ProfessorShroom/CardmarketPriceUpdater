@@ -346,7 +346,6 @@ namespace Cardmarket_Price_Updater.Core
                 }
             }
 
-            // Read
 
             public string GetText(int row, int col)
             {
@@ -360,7 +359,6 @@ namespace Cardmarket_Price_Updater.Core
                 return string.Empty;
             }
 
-            // Write
 
             public void SetNumber(int row, int col, decimal value)
             {

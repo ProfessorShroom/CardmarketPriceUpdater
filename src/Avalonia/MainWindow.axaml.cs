@@ -77,6 +77,9 @@ namespace Cardmarket_Price_Updater
             {
                 _ = CheckForUpdateAsync();
             }
+
+            if (_config.OpenLastFileOnStartup && _config.LastFile is { } lastFile)
+                _ = Collection.LoadAsync(lastFile);
         }
 
         private async Task CheckForUpdateAsync()
@@ -162,6 +165,7 @@ namespace Cardmarket_Price_Updater
                 var selectedCurrency = SelectedCurrency;
                 var selectedGame = ((GameItem)GameCombo.SelectedItem!).Value;
 
+                _config = AppConfig.Load();
                 _config.CurrencyMode = selectedCurrency;
                 _config.PriceType = selectedPriceType;
                 _config.DefaultGame = selectedGame;
@@ -177,6 +181,8 @@ namespace Cardmarket_Price_Updater
                     {
                         new PriceUpdater(AppendLog, _config, selectedCurrency, selectedPriceType, selectedGame).Run(path);
                     });
+
+                    Collection.AddRecent(path);
                 }
 
                 AppendLog("All files complete.");

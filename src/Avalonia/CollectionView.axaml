@@ -63,6 +63,19 @@
       <Setter Property="Background" Value="#388E3C" />
     </Style>
 
+    <Style Selector="Button.recent">
+      <Setter Property="Background" Value="#282828" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Button.recent:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#353535" />
+    </Style>
+
     <Style Selector="TextBlock.muted">
       <Setter Property="Foreground" Value="#9A9A9A" />
       <Setter Property="FontSize" Value="12" />
@@ -84,6 +97,9 @@
         <WrapPanel Grid.Column="0" Orientation="Horizontal">
           <Button x:Name="OpenButton" Classes="flat" Content="Open Spreadsheet"
                   Margin="0,0,8,4" VerticalAlignment="Center" />
+          <Button x:Name="RecentButton" Classes="flat" Content="Recent ▾" IsEnabled="False"
+                  Margin="0,0,8,4" VerticalAlignment="Center"
+                  ToolTip.Tip="Open a spreadsheet you've used before" />
           <Button x:Name="ReloadButton" Classes="flat" Content="Reload" IsEnabled="False"
                   Margin="0,0,12,4" VerticalAlignment="Center"
                   ToolTip.Tip="Read the spreadsheet again, e.g. after updating prices" />
@@ -222,9 +238,17 @@
         </ItemsControl>
       </ScrollViewer>
 
-      <TextBlock x:Name="EmptyText" Grid.Column="0" Classes="muted" FontSize="14"
-                 HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
-                 Text="Open a spreadsheet to view your collection,&#10;or update prices and it will show here." />
+      <StackPanel x:Name="EmptyPanel" Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Center"
+                  Spacing="18" MaxWidth="560">
+        <TextBlock x:Name="EmptyText" Classes="muted" FontSize="14"
+                   HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                   Text="Open a spreadsheet to view your collection,&#10;or update prices and it will show here." />
+
+        <StackPanel x:Name="RecentSection" Spacing="6" IsVisible="False">
+          <TextBlock Text="Recent spreadsheets" Classes="label" />
+          <StackPanel x:Name="RecentList" Spacing="4" />
+        </StackPanel>
+      </StackPanel>
 
       <Border x:Name="EditorPanel" Grid.Column="1" Width="300" Background="#252525" IsVisible="False"
               BorderBrush="#333333" BorderThickness="1,0,0,0">

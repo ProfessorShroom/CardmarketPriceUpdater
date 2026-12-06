@@ -267,7 +267,6 @@ namespace Cardmarket_Price_Updater.Core
             }
         }
 
-        // "LOB-E056" -> "LOB", "BS 4" -> "BS", "NKC1-EN002" -> "NKC1"
         private static string FolderPrefix(string setCode)
         {
             setCode = setCode.Trim();
@@ -297,11 +296,9 @@ namespace Cardmarket_Price_Updater.Core
                 }
             }
 
-            // LOB-E056 -> LOB
             if (seen.Add(prefix))
                 yield return prefix;
 
-            // YAC1-JP001 -> YAC1-JP
             int dash = setCode.IndexOf('-');
             if (dash > 0)
             {

@@ -88,7 +88,6 @@
         <TabItem Header="Update Prices">
           <DockPanel>
             <Border DockPanel.Dock="Top" Background="#282828" Padding="12,10">
-              <!-- Wraps onto a second line instead of clipping when the window is narrow -->
               <WrapPanel Orientation="Horizontal">
                 <Button x:Name="StartButton" Classes="flat" Content="Get Prices (Browse Files)"
                         Margin="0,0,10,4" VerticalAlignment="Center" />
