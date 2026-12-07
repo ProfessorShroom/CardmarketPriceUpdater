@@ -110,19 +110,19 @@ The value is what you put in Cardmarket ID.
 
 Condition is optional. If your sheet has a `Condition` column, each card's price is scaled down from the Near Mint price by its condition (see [Price sources and condition](#price-sources-and-condition)). Leave it blank for Near Mint. Graded cards (an Edition of PSA, BGS, CGC or SGC) are never discounted.
 
-TCGplayer ID and Price Source are optional too. With a `TCGplayer ID` column, the program fills in the TCGplayer product it matched each card to, so you can check it; if a match is wrong, type the right ID in (it's the number in the card's tcgplayer.com/product/... link) and it's used from then on. With a `Price Source` column, each row says whether its price came from TCGplayer or Cardmarket.
+TCGplayer ID and Price Source are optional too. With a `TCGplayer ID` column, the program fills in the TCGplayer product it matched each card to, so you can check it; if a match is wrong, type the right ID in (it's the number in the card's tcgplayer.com/product/... link) and it's used from then on. With a `Price Source` column, each row says where its price came from, including which TCGplayer printing was used - for example `TCGplayer (1st Edition)`, `TCGplayer (Reverse Holofoil)` or `Cardmarket`.
 
 Own? and Bought For are only required if you want to use the collection value part of the sheet, as this will add up the values of the cards you own and show you the amount left to spend. These values are an average so not 100% accurate but it's better than nothing. If you pulled a card yourself, put `Pulled` in Bought For instead of a price; it counts as nothing spent.
 
 ### Price sources and condition
 
-Cardmarket's free price guide mixes every language and condition of a card into one number, so for English cards (especially 1st Edition and US prints) it's often off. By default the program now uses **TCGplayer** market prices (worked out from recent sales, priced separately for each printing - 1st Edition / Unlimited / Limited, Normal / Holofoil / Reverse Holofoil) and uses the **Cardmarket** price for any card TCGplayer doesn't have or has no recent sales for. TCGplayer prices are in US dollars and converted to your currency. Pick "Cardmarket only" in the price source dropdown, use `/p c` on the CLI, or set `priceSource` to `Cardmarket` to go back to the old behaviour. The Trend / 7-day / 30-day choice applies to Cardmarket prices.
+Cardmarket's free price guide mixes every language and condition of a card into one number, so for English cards (especially 1st Edition and US prints) it's often off. By default the program now uses **TCGplayer** market prices (worked out from recent sales, priced separately for each printing - 1st Edition / Unlimited / Limited, Normal / Holofoil / Reverse Holofoil) If a card has no recent sales on TCGplayer but has copies for sale, the cheapest listing is used instead, and Price Source says `lowest listing` - treat those as a ceiling, as asking prices can be well above what a card sells for. The **Cardmarket** price is used for any card TCGplayer doesn't have, or has no sales or listings for. TCGplayer prices are in US dollars and converted to your currency. Pick "Cardmarket only" in the price source dropdown, use `/p c` on the CLI, or set `priceSource` to `Cardmarket` to go back to the old behaviour. The Trend / 7-day / 30-day choice applies to Cardmarket prices.
 
 TCGplayer prices come from [tcgcsv.com](https://tcgcsv.com), a free daily copy of TCGplayer's catalogue (updated around 20:00 UTC). TCGplayer uses different IDs from Cardmarket, so each card is matched once and remembered in `tcgplayer-map.json` next to the config file:
 
 - **Magic: The Gathering** - exact, using [Scryfall](https://scryfall.com), which stores both IDs.
-- **Yu-Gi-Oh!** - by set code, rarity and card name (Set Code and Rarity columns needed). Colour variants (Duelist League, Legendary Decks) and art variants (Rarity Collection A/B/C) are told apart.
-- **Pokémon** - by set name, card number and card name (Set Name and Set Code columns needed).
+- **Yu-Gi-Oh!** - by set code, rarity and card name (Set Code and Rarity columns needed). Colour variants (Duelist League, Legendary Decks) and art variants (Rarity Collection A/B/C) are told apart. Promos TCGplayer files under another set (the Nike NKC1 cards are in "Miscellaneous Promotional Cards") are found by their set code. When the versions of one card are named differently on each site (Magnificent Mavens' V.1 / V.2 vs Secret / Ultra Pharaoh's Rare), they're paired by price, cheapest to dearest, and the log says so - check those TCGplayer IDs.
+- **Pokémon** - by set name, card number and card name (Set Name and Set Code columns needed). Promos and stamped cards that TCGplayer files elsewhere ("Miscellaneous Cards & Products", "Alternate Art Promos", Prize Packs) are found by card number; put the stamp in brackets after the set name, e.g. `Ancient Origins (Build-A-Bear Workshop stamped)`, so the right one is picked.
 
 Cards that aren't sold on TCGplayer - EU-only prints like `LOB-E056`, Japanese cards, most stamped promos - keep using Cardmarket. A card that couldn't be matched is tried again after a week. To redo every match, delete `tcgplayer-map.json`.
 
@@ -228,7 +228,24 @@ Run the executable from a terminal using these commands for headless use (same o
 
 #### Latest Update
 
-**Version 5.0.0.1 / 5.0.0.0**
+**Version 5.0.1.0**
+
+- **_5.0.1.0_** When TCGplayer has no recent sales for a card but has copies for sale, the cheapest listing is used instead of falling back to Cardmarket. Price Source shows it as e.g. `TCGplayer (Unlimited, lowest listing)`, since an asking price can be well above what the card actually sells for. Cards with no sales or listings on TCGplayer still use Cardmarket.
+- **_5.0.1.0_** The Price Source column now says which TCGplayer printing each price is for, e.g. `TCGplayer (1st Edition)` or `TCGplayer (Unlimited)`.
+- **_5.0.1.0_** Yu-Gi-Oh! promos that TCGplayer files under a different set are now found by their set code - e.g. the Nike NKC1 cards, which are in "Miscellaneous Promotional Cards". The first run after updating searches every TCGplayer set once (cached for a week).
+- **_5.0.1.0_** Versions of a Yu-Gi-Oh! card that Cardmarket and TCGplayer name differently are now matched: if only one version is left it's that one, otherwise they're paired by price - e.g. Magnificent Mavens' V.1 / V.2 to Secret / Ultra Pharaoh's Rare. These are logged so you can check them.
+- **_5.0.1.0_** Pokémon promos and stamped cards filed under other TCGplayer sets are now found: "Miscellaneous Cards & Products" (Build-A-Bear, Holiday Calendar), "Alternate Art Promos" (e.g. SUM 101a) and the like are searched by card number, using the words in brackets after the set name ("Ancient Origins (Build-A-Bear Workshop stamped)") to pick the right one.
+- **_5.0.1.0_** Prize Pack cards are now matched when the sheet says they're stamped, and Battle Academy cards when it doesn't (every Battle Academy card is stamped on TCGplayer). Battle Academy's several stamped versions of one card are paired by price, like Yu-Gi-Oh! versions.
+- **_5.0.1.0_** Cards remembered as "not on TCGplayer" are looked for again after updating, instead of waiting a week.
+- **_5.0.1.0_** Cards with their Edition set to "Unlimited" were treated as Limited Edition, so they always fell back to the Cardmarket price instead of using TCGplayer's Unlimited price.
+
+
+#### Older Updates
+
+<details markdown="1">
+<summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
+
+**Version 5.0.0.1 / 5.0.0.0 - The PlutoPrice Update**
 
 - **_5.0.0.1_** The Flatpak's ID is now `io.github.professorshroom.PlutoPriceUpdater` to match the new name (it was `io.github.professorshroom.CardmarketPriceUpdater`). The Flatpak update script installs the new app, copies your settings, image cache and TCGplayer matches across, and removes the old one. If you run it with `flatpak run`, use the new ID.
 - **_5.0.0.0_** Renamed to PlutoPrice Updater (formerly Cardmarket Price Updater), as prices no longer come only from Cardmarket. Settings, the image cache and TCGplayer matches are copied over from the old config folder the first time it runs, the Flatpak keeps its ID so existing installs update in place, and the old install scripts and `CardmarketPriceUpdater` command still work.
@@ -239,8 +256,7 @@ Run the executable from a terminal using these commands for headless use (same o
 - **_5.0.0.0_** The template has the new Price Source, TCGplayer ID and Condition columns.
 - **_5.0.0.0_** `/d` on the CLI now works with absolute paths on Linux and macOS (they start with `/`, so they were mistaken for the next flag).
 
-
-#### Older Updates
+</details>
 
 <details markdown="1">
 <summary><strong>Version 4.x - The Collection Update</strong></summary>

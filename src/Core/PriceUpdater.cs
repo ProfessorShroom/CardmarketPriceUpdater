@@ -240,8 +240,12 @@ namespace PlutoPrice_Updater.Core
                     Log("Getting TCGplayer prices (tcgcsv.com)...");
                     try
                     {
+                        // Cardmarket's price helps tell apart versions TCGplayer names differently (V.1 / V.2).
+                        var withPrices = tcgRows
+                            .Select(t => t with { CardmarketPrice = maps[t.Game].TryGetValue(t.CardmarketId, out var eur) ? eur : null })
+                            .ToList();
                         tcgPrices = new TcgPlayerSource(http, _log, _maxRetries, _retryDelaySeconds)
-                            .GetPricesAsync(tcgRows, tcgProductIds).Result;
+                            .GetPricesAsync(withPrices, tcgProductIds).Result;
                     }
                     catch (Exception ex)
                     {
@@ -249,7 +253,7 @@ namespace PlutoPrice_Updater.Core
                     }
                 }
 
-                int updatedCount = 0, fromTcg = 0, fromCardmarket = 0, idsWritten = 0;
+                int updatedCount = 0, fromTcg = 0, fromListings = 0, fromCardmarket = 0, idsWritten = 0;
                 var missing = new List<string>();
 
                 foreach (var (r, pid, game, _) in rows)
@@ -260,8 +264,10 @@ namespace PlutoPrice_Updater.Core
                     if (tcgPrices.TryGetValue(r, out var tcg))
                     {
                         value = tcg.Usd * usdToTarget;
-                        source = "TCGplayer";
+                        source = tcg.LowestListing ? $"TCGplayer ({tcg.SubType}, lowest listing)" : $"TCGplayer ({tcg.SubType})";
                         fromTcg++;
+                        if (tcg.LowestListing)
+                            fromListings++;
                     }
                     else if (maps[game].TryGetValue(pid, out var eur))
                     {
@@ -298,7 +304,9 @@ namespace PlutoPrice_Updater.Core
 
                 if (_priceSource == PriceSource.TCGplayer)
                 {
-                    Log($"Prices: {fromTcg} from TCGplayer, {fromCardmarket} from Cardmarket (not on TCGplayer or no recent TCGplayer sales).");
+                    Log($"Prices: {fromTcg} from TCGplayer" +
+                        (fromListings > 0 ? $" ({fromListings} with no recent sales, priced at the lowest listing)" : "") +
+                        $", {fromCardmarket} from Cardmarket (not on TCGplayer, or no sales or listings there).");
                     if (tcgIdCol == -1)
                         Log("Tip: add a \"TCGplayer ID\" column to see (and correct) which TCGplayer product each card was matched to.");
                     else if (idsWritten > 0)

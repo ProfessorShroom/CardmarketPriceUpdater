@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -24,9 +25,14 @@ namespace PlutoPrice_Updater.Core
         string Rarity,
         string CardName,
         string Edition,
-        int? ManualProductId);
+        int? ManualProductId,
+        decimal? CardmarketPrice = null);
 
-    public sealed record TcgPrice(int ProductId, string SubType, decimal Usd);
+    // LowestListing: no recent sales, so Usd is the cheapest copy listed for sale rather than the market price.
+    public sealed record TcgPrice(int ProductId, string SubType, decimal Usd, bool LowestListing = false);
+
+    // One TCGplayer price line: the market price (from recent sales) and the lowest price a copy is listed at.
+    internal readonly record struct TcgQuote(decimal? Market, decimal? Low);
 
     // TCGplayer prices via tcgcsv.com (a free daily mirror of TCGplayer's catalogue and prices - no API key).
     // Cardmarket IDs are mapped to TCGplayer product IDs once and remembered in tcgplayer-map.json:
@@ -39,6 +45,9 @@ namespace PlutoPrice_Updater.Core
         private const string CardmarketCatalog = "https://downloads.s3.cardmarket.com/productCatalog/productList/products_singles_{0}.json";
         private static readonly TimeSpan ProductCacheAge = TimeSpan.FromDays(7);
         private static readonly TimeSpan RetryNotFoundAfter = TimeSpan.FromDays(7);
+
+        // Bumped when matching improves, so cards remembered as "not on TCGplayer" are looked for again.
+        private const int MatcherVersion = 3;
         private const string UserAgent = "PlutoPriceUpdater/1.0 (+https://github.com/ProfessorShroom/PlutoPriceUpdater)";
 
         private readonly HttpClient _http;
@@ -50,8 +59,8 @@ namespace PlutoPrice_Updater.Core
         private MapFile _map = new();
 
         private readonly Dictionary<int, List<TcgGroup>> _groups = new();
-        private readonly Dictionary<int, List<TcgProduct>> _products = new();
-        private readonly Dictionary<int, Dictionary<int, Dictionary<string, decimal?>>> _prices = new();
+        private readonly ConcurrentDictionary<int, List<TcgProduct>> _products = new();
+        private readonly Dictionary<int, Dictionary<int, Dictionary<string, TcgQuote>>> _prices = new();
         private readonly Dictionary<GameType, Dictionary<int, string>> _cardmarketNames = new();
 
         public TcgPlayerSource(HttpClient http, Action<string>? log, int maxRetries, double retryDelaySeconds)
@@ -134,6 +143,7 @@ namespace PlutoPrice_Updater.Core
                 {
                     var used = new HashSet<int>(_map.Cards.Values.Where(v => v.ProductId > 0).Select(v => v.ProductId));
                     var done = new HashSet<int>();
+                    var deferred = new List<TcgRow>();
                     foreach (var row in toMatch.Where(r => r.Game == game).OrderBy(r => r.CardmarketId))
                     {
                         // The same Cardmarket ID on two rows: reuse the first match rather than picking another variant.
@@ -151,7 +161,7 @@ namespace PlutoPrice_Updater.Core
                             {
                                 GameType.MTG => await MatchMtgAsync(row),
                                 GameType.YuGiOh => await MatchYuGiOhAsync(row, used, siblings[(row.Game, row.SetCode.Trim().ToUpperInvariant())]),
-                                GameType.Pokemon => await MatchPokemonAsync(row, used),
+                                GameType.Pokemon => await MatchPokemonAsync(row, used, siblings[(row.Game, row.SetCode.Trim().ToUpperInvariant())]),
                                 _ => null
                             };
                         }
@@ -167,8 +177,35 @@ namespace PlutoPrice_Updater.Core
                             resolved[row.Row] = entry;
                             found++;
                         }
+                        else if (game is GameType.YuGiOh or GameType.Pokemon
+                                 && siblings[(row.Game, row.SetCode.Trim().ToUpperInvariant())].Select(s => s.CardmarketId).Distinct().Count() > 1)
+                        {
+                            // Versions of one card whose rarity is named differently on TCGplayer - tried again
+                            // below, once the versions that did match have taken their products.
+                            deferred.Add(row);
+                            continue;
+                        }
 
                         _map.Cards[MapKey(row.Game, row.CardmarketId)] = entry ?? new MapEntry { Checked = DateTime.UtcNow };
+                    }
+
+                    foreach (var (row, entry) in await MatchLeftoverVersionsAsync(deferred, used))
+                    {
+                        if (entry != null)
+                        {
+                            used.Add(entry.ProductId);
+                            resolved[row.Row] = entry;
+                            found++;
+                        }
+                        _map.Cards[MapKey(row.Game, row.CardmarketId)] = entry ?? new MapEntry { Checked = DateTime.UtcNow };
+                    }
+
+                    // Rows sharing a Cardmarket ID with a deferred row reuse its result.
+                    foreach (var row in rows.Where(r => r.Game == game && !resolved.ContainsKey(r.Row)
+                                                        && deferred.Any(d => d.CardmarketId == r.CardmarketId && d.Row != r.Row)))
+                    {
+                        if (_map.Cards.TryGetValue(MapKey(row.Game, row.CardmarketId), out var again) && again.ProductId > 0)
+                            resolved[row.Row] = again;
                     }
                 }
 
@@ -189,7 +226,7 @@ namespace PlutoPrice_Updater.Core
 
                 var pick = PickSubType(subTypes, row.Edition, row.Rarity);
                 if (pick is { } p)
-                    result[sheetRow] = new TcgPrice(entry.ProductId, p.SubType, p.Usd);
+                    result[sheetRow] = new TcgPrice(entry.ProductId, p.SubType, p.Usd, p.LowestListing);
             }
 
             return result;
@@ -201,8 +238,8 @@ namespace PlutoPrice_Updater.Core
         // Reverse Holofoil, Normal / Foil). Pick the one that matches the sheet's Edition and Rarity.
         // If the owned edition has no market price we return nothing, so the row falls back to Cardmarket
         // rather than being priced as a different edition.
-        internal static (string SubType, decimal Usd)? PickSubType(
-            IReadOnlyDictionary<string, decimal?> subTypes, string edition, string rarity)
+        internal static (string SubType, decimal Usd, bool LowestListing)? PickSubType(
+            IReadOnlyDictionary<string, TcgQuote> subTypes, string edition, string rarity)
         {
             string e = edition.Trim().ToLowerInvariant();
             string r = rarity.ToLowerInvariant();
@@ -215,7 +252,8 @@ namespace PlutoPrice_Updater.Core
                 order.AddRange(new[] { "1st Edition", "1st Edition Holofoil", "1st Edition Normal" });
                 strict = true;
             }
-            else if (e.Contains("limited"))
+            // "Unlimited" contains "limited", so check for it as a word on its own.
+            else if (e.Contains("limited") && !e.Contains("unlimited"))
             {
                 order.Add("Limited");
                 strict = true;
@@ -236,20 +274,27 @@ namespace PlutoPrice_Updater.Core
             if (!strict)
                 order.Add("Reverse Holofoil");
 
-            // The first finish/edition in the list that TCGplayer has is the one this card is. If it has no
-            // recent sales, use Cardmarket rather than the price of a different finish (e.g. Holofoil for a Normal card).
+            // The first finish/edition in the list that TCGplayer has is the one this card is. With no recent
+            // sales, the cheapest copy listed for sale is used; with neither, Cardmarket - never the price of a
+            // different finish (e.g. Holofoil for a Normal card).
             foreach (var st in order)
             {
-                if (subTypes.TryGetValue(st, out var v))
-                    return v is > 0 ? (st, v.Value) : null;
+                if (subTypes.TryGetValue(st, out var q))
+                {
+                    if (q.Market is > 0)
+                        return (st, q.Market.Value, false);
+                    if (q.Low is > 0)
+                        return (st, q.Low.Value, true);
+                    return null;
+                }
             }
 
             // Unknown subtype names (TCGplayer adds new ones now and then): take the only priced one if there's just one.
             if (!strict)
             {
-                var priced = subTypes.Where(kv => kv.Value is > 0 && !kv.Key.StartsWith("1st", StringComparison.OrdinalIgnoreCase)).ToList();
+                var priced = subTypes.Where(kv => kv.Value.Market is > 0 && !kv.Key.StartsWith("1st", StringComparison.OrdinalIgnoreCase)).ToList();
                 if (priced.Count == 1)
-                    return (priced[0].Key, priced[0].Value!.Value);
+                    return (priced[0].Key, priced[0].Value.Market!.Value, false);
             }
 
             return null;
@@ -332,18 +377,8 @@ namespace PlutoPrice_Updater.Core
                 .Where(c => c != null)
                 .ToHashSet();
 
-            foreach (var g in await CandidateGroupsAsync(2, row.SetName, prefix, 5))
+            foreach (var (g, sameCard) in await SameCardAsync(row, name))
             {
-                var sameCard = (await GetProductsAsync(2, g.GroupId))
-                    .Where(p => SplitYuGiOhCode(p.Number) == (prefix, number))
-                    .Where(p => NameMatches(p.Name, name))
-                    .OrderBy(p => p.Name, StringComparer.Ordinal)
-                    .ThenBy(p => p.ProductId)
-                    .ToList();
-
-                if (sameCard.Count == 0)
-                    continue;
-
                 var cands = sameCard.Where(p => rarity.Count == 0 || RarityTokens(p.Rarity).SetEquals(rarity)).ToList();
 
                 if (colour != null)
@@ -367,6 +402,142 @@ namespace PlutoPrice_Updater.Core
             }
 
             return null;
+        }
+
+        // Every TCGplayer set holding this exact card (same set code and name), most likely set first. Usually
+        // that's the set the code or name points to; promos like NKC1 are filed in catch-all sets such as
+        // "Miscellaneous Promotional Cards", so if those find nothing, every set is searched for the code.
+        private async Task<List<(TcgGroup Group, List<TcgProduct> SameCard)>> SameCardAsync(TcgRow row, string name)
+        {
+            var (prefix, number) = SplitYuGiOhCode(row.SetCode);
+            var result = new List<(TcgGroup, List<TcgProduct>)>();
+            if (number == null)
+                return result;
+
+            List<TcgProduct> Same(IEnumerable<TcgProduct> products) => products
+                .Where(p => SplitYuGiOhCode(p.Number) == (prefix, number))
+                .Where(p => NameMatches(p.Name, name))
+                .OrderBy(p => p.Name, StringComparer.Ordinal)
+                .ThenBy(p => p.ProductId)
+                .ToList();
+
+            foreach (var g in await CandidateGroupsAsync(2, row.SetName, prefix, 5))
+            {
+                var same = Same(await GetProductsAsync(2, g.GroupId));
+                if (same.Count > 0)
+                    result.Add((g, same));
+            }
+            if (result.Count > 0)
+                return result;
+
+            var index = await CodeIndexAsync();
+            if (index.TryGetValue($"{prefix}-{number}", out var hits))
+            {
+                var groups = await GetGroupsAsync(2);
+                foreach (var hit in hits.GroupBy(h => h.GroupId))
+                {
+                    var same = Same(hit.Select(h => h.Product));
+                    var g = groups.FirstOrDefault(x => x.GroupId == hit.Key);
+                    if (same.Count > 0 && g != null)
+                        result.Add((g, same));
+                }
+            }
+            return result;
+        }
+
+        private Dictionary<string, List<(int GroupId, TcgProduct Product)>>? _codeIndex;
+
+        // Yu-Gi-Oh! set code ("NKC1-EN002") -> every TCGplayer product with it, across all sets. Built once a run, and
+        // only when a card isn't found where expected; the set lists are cached for a week, so it's slow just once.
+        private async Task<Dictionary<string, List<(int GroupId, TcgProduct Product)>>> CodeIndexAsync()
+        {
+            if (_codeIndex != null)
+                return _codeIndex;
+
+            _codeIndex = new Dictionary<string, List<(int, TcgProduct)>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (gid, p) in await AllProductsAsync(2))
+            {
+                var (pre, num) = SplitYuGiOhCode(p.Number);
+                if (num == null)
+                    continue;
+                string key = $"{pre}-{num}";
+                if (!_codeIndex.TryGetValue(key, out var list))
+                    _codeIndex[key] = list = new List<(int, TcgProduct)>();
+                list.Add((gid, p));
+            }
+            return _codeIndex;
+        }
+
+        // Versions of one card that couldn't be told apart by rarity name, because Cardmarket and TCGplayer (or the
+        // sheet) name them differently - e.g. Magnificent Mavens' "V.1 / V.2" vs "Secret / Ultra Pharaoh's Rare".
+        // If one version is left on each side it's that one; if the counts match and every version has a price on
+        // both sites, they're paired cheapest to dearest.
+        private async Task<List<(TcgRow Row, MapEntry? Entry)>> MatchLeftoverVersionsAsync(List<TcgRow> deferred, HashSet<int> used)
+        {
+            var results = new List<(TcgRow, MapEntry?)>();
+
+            foreach (var cluster in deferred.GroupBy(r => r.SetCode.Trim().ToUpperInvariant()))
+            {
+                var rows = cluster.GroupBy(r => r.CardmarketId).Select(g => g.First()).ToList();
+                var paired = new Dictionary<int, MapEntry>();
+
+                try
+                {
+                    List<(TcgGroup Group, List<TcgProduct> SameCard)> sets;
+                    if (rows[0].Game == GameType.Pokemon)
+                    {
+                        sets = await PokemonCandidatesAsync(rows[0]);
+                    }
+                    else
+                    {
+                        string name = await CardNameAsync(rows[0]);
+                        sets = name.Length == 0 ? new() : await SameCardAsync(rows[0], name);
+                    }
+
+                    foreach (var (g, sameCard) in sets)
+                    {
+                        var left = sameCard.Where(p => !used.Contains(p.ProductId)).ToList();
+                        if (left.Count == 0)
+                            continue;
+
+                        if (rows.Count == 1 && left.Count == 1)
+                        {
+                            paired[rows[0].Row] = new MapEntry { ProductId = left[0].ProductId, GroupId = g.GroupId, Checked = DateTime.UtcNow };
+                            Log($"{rows[0].SetCode}: matched Cardmarket ID {rows[0].CardmarketId} to \"{left[0].Name}\", the only TCGplayer version left - check its TCGplayer ID if that's wrong.");
+                            break;
+                        }
+
+                        if (rows.Count == left.Count && rows.All(r => r.CardmarketPrice > 0))
+                        {
+                            var prices = await GetGroupPricesAsync(Category(rows[0].Game), g.GroupId);
+                            decimal Usd(TcgProduct p) => prices.TryGetValue(p.ProductId, out var subs)
+                                ? subs.Values.Select(q => q.Market ?? q.Low ?? 0).DefaultIfEmpty(0).Max()
+                                : 0;
+                            if (left.All(p => Usd(p) > 0))
+                            {
+                                var byCm = rows.OrderBy(r => r.CardmarketPrice).ToList();
+                                var byTcg = left.OrderBy(Usd).ToList();
+                                for (int i = 0; i < byCm.Count; i++)
+                                {
+                                    paired[byCm[i].Row] = new MapEntry { ProductId = byTcg[i].ProductId, GroupId = g.GroupId, Checked = DateTime.UtcNow };
+                                    Log($"{byCm[i].SetCode}: matched Cardmarket ID {byCm[i].CardmarketId} to \"{byTcg[i].Name}\" by price order - check its TCGplayer ID if that's wrong.");
+                                }
+                                break;
+                            }
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log($"Couldn't match {cluster.Key} to TCGplayer: {ex.Message}");
+                    continue; // don't remember a failure caused by a network error
+                }
+
+                foreach (var row in rows)
+                    results.Add((row, paired.TryGetValue(row.Row, out var e) ? e : null));
+            }
+
+            return results;
         }
 
         private static readonly Dictionary<string, string> PokemonPromoSets = new(StringComparer.OrdinalIgnoreCase)
@@ -416,20 +587,61 @@ namespace PlutoPrice_Updater.Core
             return n.Length == 0 ? "0" : n;
         }
 
-        private async Task<MapEntry?> MatchPokemonAsync(TcgRow row, HashSet<int> used)
+        private async Task<MapEntry?> MatchPokemonAsync(TcgRow row, HashSet<int> used, List<TcgRow> siblings)
         {
+            var found = await PokemonCandidatesAsync(row);
+            if (found.Count == 0)
+                return null;
+
+            var (g, cands) = found[0];
+
+            // Several versions on both sides (Battle Academy's three stamped Eevees): leave them to be paired
+            // together afterwards rather than handing out whichever comes first.
+            if (cands.Count > 1 && siblings.Select(x => x.CardmarketId).Distinct().Count() > 1)
+                return null;
+
+            var pick = cands.FirstOrDefault(p => !used.Contains(p.ProductId)) ?? cands.First();
+            return new MapEntry { ProductId = pick.ProductId, GroupId = g.GroupId, Checked = DateTime.UtcNow };
+        }
+
+        // Words in brackets after a Pokémon set name that say which special printing it is:
+        // "151 (Holiday Calendar 2025 stamped)" -> holiday, calendar.
+        private static readonly HashSet<string> QualifierNoise = new(StringComparer.Ordinal) { "stamped", "stamp", "promo", "exclusive", "the", "and" };
+
+        internal static List<string> SetQualifier(string setName)
+        {
+            var m = Regex.Match(setName, @"\(([^)]*)\)\s*$");
+            if (!m.Success)
+                return new List<string>();
+            return Normalize(m.Groups[1].Value)
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Where(w => !QualifierNoise.Contains(w) && !w.All(char.IsDigit))
+                .ToList();
+        }
+
+        // TCGplayer sets that might hold this Pokémon card, each with its matching products, most likely set first.
+        // The sets the sheet's set name and code point to come first; if none has the card, every set is searched by
+        // card number - promos and stamped cards are often filed in "Miscellaneous Cards & Products",
+        // "Alternate Art Promos" and the like.
+        private async Task<List<(TcgGroup Group, List<TcgProduct> SameCard)>> PokemonCandidatesAsync(TcgRow row)
+        {
+            var result = new List<(TcgGroup, List<TcgProduct>)>();
+
             string code = row.SetCode.Trim();
             string? number = PokemonNumber(code);
             if (number == null)
-                return null;
+                return result;
 
             // The sheet's own card name is usually cleaner than Cardmarket's ("Eevee Lv.14").
             string name = Normalize(CleanPokemonName(row.CardName.Length > 0 ? row.CardName : await CardNameAsync(row)));
             if (name.Length == 0)
-                return null;
+                return result;
 
-            bool stamped = row.Rarity.Contains("stamp", StringComparison.OrdinalIgnoreCase);
+            bool stamped = row.Rarity.Contains("stamp", StringComparison.OrdinalIgnoreCase)
+                           || row.SetName.Contains("stamp", StringComparison.OrdinalIgnoreCase);
             string prefix = code.Contains(' ') ? code[..code.IndexOf(' ')] : string.Empty;
+            string target = Normalize(row.SetName);
+            var qualifier = SetQualifier(row.SetName);
 
             var groups = await CandidateGroupsAsync(3, row.SetName, null, 4);
             var allGroups = await GetGroupsAsync(3);
@@ -459,26 +671,116 @@ namespace PlutoPrice_Updater.Core
                 }
             }
 
+            bool SameCard(TcgProduct p) =>
+                Normalize(p.Name).StartsWith(name, StringComparison.Ordinal)
+                && PokemonNumber(p.Number.Split('/')[0]) == number;
+
+            // Stamped: the product name says so, or it's in a set of stamped cards (Prize Packs, League cards).
+            bool IsStamped(TcgGroup g, TcgProduct p) =>
+                StampWords.Any(w => Normalize(p.Name).Contains(w))
+                || StampedSets.Any(n => n.Equals(g.Name, StringComparison.OrdinalIgnoreCase));
+
+            List<TcgProduct> Order(IEnumerable<TcgProduct> ps) => ps.OrderBy(p => p.Name.Length).ThenBy(p => p.ProductId).ToList();
+
             foreach (var g in groups)
             {
-                var cands = (await GetProductsAsync(3, g.GroupId))
-                    .Where(p =>
-                    {
-                        string pn = Normalize(p.Name);
-                        return pn.StartsWith(name, StringComparison.Ordinal)
-                            && PokemonNumber(p.Number.Split('/')[0]) == number
-                            && StampWords.Any(w => pn.Contains(w)) == stamped;
-                    })
-                    .OrderBy(p => p.Name.Length)
-                    .ThenBy(p => p.ProductId)
-                    .ToList();
+                var same = (await GetProductsAsync(3, g.GroupId)).Where(SameCard).ToList();
+                if (same.Count == 0)
+                    continue;
 
-                var pick = cands.FirstOrDefault(p => !used.Contains(p.ProductId)) ?? cands.FirstOrDefault();
-                if (pick != null)
-                    return new MapEntry { ProductId = pick.ProductId, GroupId = g.GroupId, Checked = DateTime.UtcNow };
+                var cands = same.Where(p => IsStamped(g, p) == stamped).ToList();
+
+                // Every card in some sets is stamped (Battle Academy), so the sheet may not mention it. If this
+                // is the sheet's own set and its versions of the card don't match on stamping, take them anyway.
+                if (cands.Count == 0 && target.Length > 0 && SetNameScore(Normalize(g.Name), target) >= 0.9)
+                    cands = same;
+
+                if (cands.Count > 0)
+                    result.Add((g, Order(cands)));
+            }
+            if (result.Count > 0)
+                return result;
+
+            // Not in any of those sets: search every set by card number. With a qualifier in the set name
+            // ("Build-A-Bear Workshop stamped"), the product's name must contain it; otherwise only an exact,
+            // single match is trusted.
+            var index = await PokemonIndexAsync();
+            if (!index.TryGetValue(number, out var hits))
+                return result;
+
+            var matches = hits.Where(h => SameCard(h.Product)).ToList();
+            if (qualifier.Count > 0)
+            {
+                matches = matches.Where(h =>
+                {
+                    var words = Normalize(h.Product.Name).Split(' ');
+                    return qualifier.All(q => words.Contains(q));
+                }).ToList();
+            }
+            else
+            {
+                var byGroup = allGroups.ToDictionary(g => g.GroupId);
+                matches = matches.Where(h => byGroup.TryGetValue(h.GroupId, out var g) && IsStamped(g, h.Product) == stamped).ToList();
+                if (matches.Count != 1)
+                    return result;
             }
 
-            return null;
+            foreach (var hit in matches.GroupBy(h => h.GroupId))
+            {
+                var g = allGroups.FirstOrDefault(x => x.GroupId == hit.Key);
+                if (g != null)
+                    result.Add((g, Order(hit.Select(h => h.Product))));
+            }
+            return result;
+        }
+
+        private Dictionary<string, List<(int GroupId, TcgProduct Product)>>? _pokemonIndex;
+
+        // Pokémon card number ("133", "101a", "SWSH065" -> "65") -> every TCGplayer product with it, across all sets.
+        private async Task<Dictionary<string, List<(int GroupId, TcgProduct Product)>>> PokemonIndexAsync()
+        {
+            if (_pokemonIndex != null)
+                return _pokemonIndex;
+
+            _pokemonIndex = new Dictionary<string, List<(int, TcgProduct)>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (gid, p) in await AllProductsAsync(3))
+            {
+                string? num = PokemonNumber(p.Number.Split('/')[0]);
+                if (num == null)
+                    continue;
+                if (!_pokemonIndex.TryGetValue(num, out var list))
+                    _pokemonIndex[num] = list = new List<(int, TcgProduct)>();
+                list.Add((gid, p));
+            }
+            return _pokemonIndex;
+        }
+
+        // Every product in every set of a game. The set lists are cached for a week, so only the first run is slow.
+        private async Task<List<(int GroupId, TcgProduct Product)>> AllProductsAsync(int cat)
+        {
+            var groups = await GetGroupsAsync(cat);
+            Log($"Searching all {groups.Count} {(cat == 3 ? "Pokémon" : "Yu-Gi-Oh!")} sets on TCGplayer for cards filed under other sets, like promos (the first time can take a minute or two)...");
+
+            var products = new ConcurrentBag<(int, TcgProduct)>();
+            using var gate = new System.Threading.SemaphoreSlim(6);
+            await Task.WhenAll(groups.Select(async g =>
+            {
+                await gate.WaitAsync();
+                try
+                {
+                    foreach (var p in await GetProductsAsync(cat, g.GroupId))
+                        products.Add((g.GroupId, p));
+                }
+                catch
+                {
+                    // One set failing to download shouldn't stop the rest from being searched.
+                }
+                finally
+                {
+                    gate.Release();
+                }
+            }));
+            return products.ToList();
         }
 
         // A TCGplayer ID typed into the sheet: find which set (group) it's in, so we know which price file to read.
@@ -739,7 +1041,7 @@ namespace PlutoPrice_Updater.Core
             return _products[groupId] = list;
         }
 
-        private async Task<Dictionary<int, Dictionary<string, decimal?>>> GetGroupPricesAsync(int cat, int groupId)
+        private async Task<Dictionary<int, Dictionary<string, TcgQuote>>> GetGroupPricesAsync(int cat, int groupId)
         {
             if (_prices.TryGetValue(groupId, out var cached))
                 return cached;
@@ -748,18 +1050,18 @@ namespace PlutoPrice_Updater.Core
             var json = await RetryPolicy.RunAsync(() => GetStringAsync(url), _maxRetries, _retryDelay, _log, $"GET TCGplayer prices (set {groupId})");
             using var doc = JsonDocument.Parse(json);
 
-            var map = new Dictionary<int, Dictionary<string, decimal?>>();
+            var map = new Dictionary<int, Dictionary<string, TcgQuote>>();
             foreach (var p in doc.RootElement.GetProperty("results").EnumerateArray())
             {
                 int pid = p.GetProperty("productId").GetInt32();
                 string sub = p.TryGetProperty("subTypeName", out var s) ? s.GetString() ?? "" : "";
-                decimal? market = p.TryGetProperty("marketPrice", out var m) && m.ValueKind == JsonValueKind.Number
-                    ? m.GetDecimal()
+                decimal? Number(string field) => p.TryGetProperty(field, out var v) && v.ValueKind == JsonValueKind.Number
+                    ? v.GetDecimal()
                     : null;
 
                 if (!map.TryGetValue(pid, out var subs))
-                    map[pid] = subs = new Dictionary<string, decimal?>(StringComparer.OrdinalIgnoreCase);
-                subs[sub] = market;
+                    map[pid] = subs = new Dictionary<string, TcgQuote>(StringComparer.OrdinalIgnoreCase);
+                subs[sub] = new TcgQuote(Number("marketPrice"), Number("lowPrice"));
             }
 
             _prices[groupId] = map;
@@ -810,6 +1112,13 @@ namespace PlutoPrice_Updater.Core
             {
                 if (File.Exists(_mapPath))
                     _map = JsonSerializer.Deserialize<MapFile>(File.ReadAllText(_mapPath)) ?? new MapFile();
+
+                if (_map.Matcher < MatcherVersion)
+                {
+                    foreach (var key in _map.Cards.Where(kv => kv.Value.ProductId == 0).Select(kv => kv.Key).ToList())
+                        _map.Cards.Remove(key);
+                    _map.Matcher = MatcherVersion;
+                }
             }
             catch (Exception ex)
             {
@@ -847,6 +1156,10 @@ namespace PlutoPrice_Updater.Core
             // TCGplayer product ID -> set (group) ID, for IDs typed into a sheet's TCGplayer ID column.
             [JsonPropertyName("groups")]
             public Dictionary<int, int> Groups { get; set; } = new();
+
+            // MatcherVersion the "not on TCGplayer" entries were made with.
+            [JsonPropertyName("matcher")]
+            public int Matcher { get; set; }
         }
 
         private sealed class MapEntry
