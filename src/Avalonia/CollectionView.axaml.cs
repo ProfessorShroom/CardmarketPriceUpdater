@@ -5,7 +5,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Media.Immutable;
 using Avalonia.Platform.Storage;
-using Cardmarket_Price_Updater.Core;
+using PlutoPrice_Updater.Core;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -16,7 +16,7 @@ using System.Threading.Tasks;
 
 // Copyright © Charlie Howard 2025-2026 All rights reserved
 
-namespace Cardmarket_Price_Updater
+namespace PlutoPrice_Updater
 {
     public sealed class CardTile : INotifyPropertyChanged
     {

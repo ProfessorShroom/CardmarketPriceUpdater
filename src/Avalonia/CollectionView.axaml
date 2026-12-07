@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:Cardmarket_Price_Updater"
-             x:Class="Cardmarket_Price_Updater.CollectionView">
+             xmlns:local="clr-namespace:PlutoPrice_Updater"
+             x:Class="PlutoPrice_Updater.CollectionView">
 
   <UserControl.Styles>
 

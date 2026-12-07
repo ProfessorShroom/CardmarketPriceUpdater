@@ -71,12 +71,12 @@ jobs:
             --convert-to png --outdir "$RUNNER_TEMP" "$RUNNER_TEMP/Spreadsheet.ods"
           convert "$RUNNER_TEMP/Spreadsheet.png" -background white -alpha remove -alpha off \
             -fuzz 2% -trim +repage -strip -define png:exclude-chunks=date,time \
-            images/cardmarketPriceUpdaterSpreadsheet.png
+            images/plutoPriceUpdaterSpreadsheet.png
 
       - name: Commit README.md and card images
         id: commit
         run: |
-          git add -A README.md images/template images/cardmarketPriceUpdaterSpreadsheet.png
+          git add -A README.md images/template images/plutoPriceUpdaterSpreadsheet.png
           if git diff --cached --quiet; then
             echo "README table unchanged."
             echo "changed=false" >> "$GITHUB_OUTPUT"

@@ -4,7 +4,7 @@ using Avalonia.Markup.Xaml;
 
 // Copyright © Charlie Howard 2025-2026 All rights reserved
 
-namespace Cardmarket_Price_Updater
+namespace PlutoPrice_Updater
 {
     public partial class App : Application
     {

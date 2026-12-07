@@ -10,15 +10,15 @@ using Avalonia.Threading;
 
 // Copyright © Charlie Howard 2025-2026 All rights reserved
 
-namespace Cardmarket_Price_Updater.Tools.Screenshot
+namespace PlutoPrice_Updater.Tools.Screenshot
 {
     internal static class Program
     {
         [STAThread]
         public static int Main(string[] args)
         {
-            string pricesOutput = Path.GetFullPath(args.Length > 0 ? args[0] : "images/cardmarketPriceUpdater.png");
-            string collectionOutput = Path.GetFullPath(args.Length > 1 ? args[1] : "images/cardmarketPriceUpdaterCollection.png");
+            string pricesOutput = Path.GetFullPath(args.Length > 0 ? args[0] : "images/plutoPriceUpdater.png");
+            string collectionOutput = Path.GetFullPath(args.Length > 1 ? args[1] : "images/plutoPriceUpdaterCollection.png");
             string template = Path.GetFullPath(args.Length > 2 ? args[2] : "Template.ods");
 
             AppBuilder.Configure<App>()

@@ -27,7 +27,7 @@ START = "<!-- template-table:start -->"
 END = "<!-- template-table:end -->"
 IMAGE_DIR = "images/template"
 IMAGE_HEIGHT = 64  # px, about the 1.7cm the pictures are in the sheet
-REPO = os.environ.get("GITHUB_REPOSITORY", "ProfessorShroom/Cardmarket-Price-Updater")
+REPO = os.environ.get("GITHUB_REPOSITORY", "ProfessorShroom/PlutoPriceUpdater")
 IMAGE_URL = f"https://raw.githubusercontent.com/{REPO}/main/{IMAGE_DIR}"
 
 NS = {

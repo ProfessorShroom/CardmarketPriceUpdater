@@ -1,8 +1,8 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:local="clr-namespace:Cardmarket_Price_Updater"
-        x:Class="Cardmarket_Price_Updater.MainWindow"
-        Title="Cardmarket Price Updater"
+        xmlns:local="clr-namespace:PlutoPrice_Updater"
+        x:Class="PlutoPrice_Updater.MainWindow"
+        Title="PlutoPrice Updater"
         Width="1180" Height="780"
         MinWidth="720" MinHeight="460"
         Background="#1E1E1E"
@@ -105,7 +105,11 @@
                   <ToggleButton x:Name="CurrencyUsd" Classes="currency" Content="$" />
                 </StackPanel>
 
-                <ComboBox x:Name="PriceTypeCombo" Width="170" Margin="0,0,8,4" VerticalAlignment="Center" />
+                <ComboBox x:Name="PriceSourceCombo" Width="230" Margin="0,0,8,4" VerticalAlignment="Center"
+                          ToolTip.Tip="Where prices come from. TCGplayer prices each printing and edition separately (English market, converted from US$); cards TCGplayer doesn't have use the Cardmarket price instead." />
+
+                <ComboBox x:Name="PriceTypeCombo" Width="170" Margin="0,0,8,4" VerticalAlignment="Center"
+                          ToolTip.Tip="Which Cardmarket price to use (for Cardmarket prices, and for cards TCGplayer doesn't have)" />
 
                 <ComboBox x:Name="GameCombo" Width="190" Margin="0,0,10,4" VerticalAlignment="Center"
                           ToolTip.Tip="Game to use when the spreadsheet has no Game column (or a blank Game cell)" />

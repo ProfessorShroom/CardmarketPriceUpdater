@@ -22,12 +22,12 @@ jobs:
           dotnet-version: "10.0.x"
 
       - name: Restore
-        run: dotnet restore Cardmarket-Price-Updater.slnx
+        run: dotnet restore PlutoPrice-Updater.slnx
 
       - name: Build
-        run: dotnet build Cardmarket-Price-Updater.slnx --no-restore --configuration Release
+        run: dotnet build PlutoPrice-Updater.slnx --no-restore --configuration Release
 
       # No test project exists yet. Once you add one (e.g. src/Core.Tests),
       # add it to the .slnx and uncomment the step below so it runs in CI too.
       # - name: Test
-      #   run: dotnet test Cardmarket-Price-Updater.slnx --no-build --configuration Release --verbosity normal
+      #   run: dotnet test PlutoPrice-Updater.slnx --no-build --configuration Release --verbosity normal

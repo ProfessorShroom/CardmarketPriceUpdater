@@ -3,9 +3,9 @@
 ## Windows
 
 ```
-dotnet publish src/Avalonia/Cardmarket-Price-Updater.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
+dotnet publish src/Avalonia/PlutoPrice-Updater.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
-Output: `src/Avalonia/bin/Release/net10.0/win-x64/publish/Cardmarket-Price-Updater.exe`
+Output: `src/Avalonia/bin/Release/net10.0/win-x64/publish/PlutoPrice-Updater.exe`
 
 Update checking no longer uses AutoUpdater.NET.Official - that package depends
 on System.Windows.Forms, which forces the whole project onto the
@@ -20,7 +20,7 @@ the new exe has been uploaded, so it does not need to be bumped by hand.
 ## Linux (raw binary, no packaging)
 
 ```
-dotnet publish src/Avalonia/Cardmarket-Price-Updater.App.csproj -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true
+dotnet publish src/Avalonia/PlutoPrice-Updater.App.csproj -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true
 ```
 Output: `src/Avalonia/bin/Release/net10.0/linux-x64/publish/`
 
@@ -32,7 +32,7 @@ Flatpak is what covers Ubuntu *and* Fedora from a single artifact, and gives you
 
 1. Publish the self-contained Linux build into the folder the manifest expects:
    ```
-   dotnet publish src/Avalonia/Cardmarket-Price-Updater.App.csproj -c Release -r linux-x64 \
+   dotnet publish src/Avalonia/PlutoPrice-Updater.App.csproj -c Release -r linux-x64 \
      --self-contained true -p:PublishSingleFile=true \
      -o packaging/flatpak/publish-linux-x64
    ```
@@ -51,14 +51,14 @@ Flatpak is what covers Ubuntu *and* Fedora from a single artifact, and gives you
 
 4. To distribute, bundle it into a single `.flatpak` file:
    ```
-   flatpak build-bundle repo Cardmarket-Price-Updater.flatpak \
+   flatpak build-bundle repo PlutoPrice-Updater.flatpak \
      io.github.professorshroom.CardmarketPriceUpdater
    ```
-   which users install with `flatpak install Cardmarket-Price-Updater.flatpak`.
+   which users install with `flatpak install PlutoPrice-Updater.flatpak`.
 
 ### Automated releases
 
-`.github/workflows/release-flatpak.yml` runs on any tag matching `v*.*.*.*` (e.g. `v3.0.0.0`). It publishes `linux-x64`, builds the Flatpak from that binary and attaches `CardmarketPriceUpdater.flatpak` to the GitHub Release. No extra secrets are needed.
+`.github/workflows/release-flatpak.yml` runs on any tag matching `v*.*.*.*` (e.g. `v3.0.0.0`). It publishes `linux-x64`, builds the Flatpak from that binary and attaches `PlutoPriceUpdater.flatpak` to the GitHub Release. No extra secrets are needed.
 
 The workflow adds the Flathub remote only to install the Freedesktop runtime and SDK; the app itself is not published there.
 

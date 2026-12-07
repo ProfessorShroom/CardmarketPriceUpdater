@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 
 echo "Publishing linux-x64..."
 rm -rf packaging/flatpak/publish-linux-x64
-dotnet publish src/Avalonia/Cardmarket-Price-Updater.App.csproj \
+dotnet publish src/Avalonia/PlutoPrice-Updater.App.csproj \
   -c Release -r linux-x64 --self-contained true \
   -p:PublishSingleFile=true \
   -o packaging/flatpak/publish-linux-x64
@@ -25,10 +25,10 @@ sed -i '/^modules:/,$d' local-temp-manifest.yml
 
 cat << 'EOF' >> local-temp-manifest.yml
 modules:
-  - name: cardmarket-price-updater
+  - name: plutoprice-updater
     buildsystem: simple
     build-commands:
-      - install -Dm755 publish-linux-x64/Cardmarket-Price-Updater /app/bin/Cardmarket-Price-Updater
+      - install -Dm755 publish-linux-x64/PlutoPrice-Updater /app/bin/PlutoPrice-Updater
       - install -Dm644 io.github.professorshroom.CardmarketPriceUpdater.desktop /app/share/applications/io.github.professorshroom.CardmarketPriceUpdater.desktop
       - install -Dm644 io.github.professorshroom.CardmarketPriceUpdater.appdata.xml /app/share/metainfo/io.github.professorshroom.CardmarketPriceUpdater.appdata.xml
       - install -Dm644 app-icon-256.png /app/share/icons/hicolor/256x256/apps/io.github.professorshroom.CardmarketPriceUpdater.png
@@ -48,7 +48,7 @@ EOF
 flatpak-builder --user --install --force-clean --repo=repo builddir local-temp-manifest.yml
 
 # Bundle into single file
-flatpak build-bundle repo CardmarketPriceUpdater.flatpak io.github.professorshroom.CardmarketPriceUpdater
+flatpak build-bundle repo PlutoPriceUpdater.flatpak io.github.professorshroom.CardmarketPriceUpdater
 
 echo "Running..."
 flatpak run io.github.professorshroom.CardmarketPriceUpdater

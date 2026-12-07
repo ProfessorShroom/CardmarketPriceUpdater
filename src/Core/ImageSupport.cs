@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 // Copyright © Charlie Howard 2025-2026 All rights reserved
 
-namespace Cardmarket_Price_Updater.Core
+namespace PlutoPrice_Updater.Core
 {
     internal static class ImageLayout
     {

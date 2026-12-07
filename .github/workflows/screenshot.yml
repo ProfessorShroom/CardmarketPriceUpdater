@@ -34,7 +34,7 @@ jobs:
         id: version
         shell: bash
         run: |
-          version=$(sed -n 's/.*<InformationalVersion>\([^<]*\)<\/InformationalVersion>.*/\1/p' src/Avalonia/Cardmarket-Price-Updater.App.csproj)
+          version=$(sed -n 's/.*<InformationalVersion>\([^<]*\)<\/InformationalVersion>.*/\1/p' src/Avalonia/PlutoPrice-Updater.App.csproj)
           echo "Version: $version"
           if [[ "$version" =~ b[0-9]+$ ]]; then
             echo "Beta build - skipping screenshot."
@@ -45,14 +45,14 @@ jobs:
 
       - name: Render screenshots
         if: steps.version.outputs.beta != 'true'
-        run: dotnet run --project tools/Screenshot/Screenshot.csproj --configuration Debug -- images/cardmarketPriceUpdater.png images/cardmarketPriceUpdaterCollection.png Template.ods
+        run: dotnet run --project tools/Screenshot/Screenshot.csproj --configuration Debug -- images/plutoPriceUpdater.png images/plutoPriceUpdaterCollection.png Template.ods
 
       - name: Commit screenshots
         if: steps.version.outputs.beta != 'true'
         id: commit
         shell: bash
         run: |
-          git add images/cardmarketPriceUpdater.png images/cardmarketPriceUpdaterCollection.png
+          git add images/plutoPriceUpdater.png images/plutoPriceUpdaterCollection.png
           if git diff --cached --quiet; then
             echo "Screenshots unchanged."
             echo "changed=false" >> "$GITHUB_OUTPUT"

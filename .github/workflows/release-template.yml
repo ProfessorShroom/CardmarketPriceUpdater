@@ -19,7 +19,7 @@ jobs:
       - name: Upload to the release
         uses: softprops/action-gh-release@v3
         with:
-          name: "Cardmarket Price Updater ${{ github.ref_name }}${{ contains(github.ref_name, 'b') && ' Beta' || '' }}"
+          name: "PlutoPrice Updater ${{ github.ref_name }}${{ contains(github.ref_name, 'b') && ' Beta' || '' }}"
           prerelease: ${{ contains(github.ref_name, 'b') }}
           files: Template.xlsx
         env:

@@ -8,7 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Avalonia\Cardmarket-Price-Updater.App.csproj" />
+    <ProjectReference Include="..\..\src\Avalonia\PlutoPrice-Updater.App.csproj" />
     <PackageReference Include="Avalonia.Headless" Version="12.2.0" />
     <PackageReference Include="Avalonia.Skia" Version="12.2.0" />
   </ItemGroup>

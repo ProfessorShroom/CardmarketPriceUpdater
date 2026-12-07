@@ -1,37 +1,37 @@
 <p align="center">
-  <img src="src/Avalonia/Assets/app-icon.png" alt="Cardmarket Price Updater" height="300"/>
+  <img src="src/Avalonia/Assets/app-icon.png" alt="PlutoPrice Updater" height="300"/>
 </p>
 
 <p align="center">
-  <a href="https://github.com/ProfessorShroom/CardmarketPriceUpdater/actions/workflows/build.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/ProfessorShroom/CardmarketPriceUpdater/build.yml?style=for-the-badge&label=build"></a>
-  <a href="https://github.com/ProfessorShroom/CardmarketPriceUpdater/releases"><img alt="Release" src="https://img.shields.io/github/v/release/ProfessorShroom/CardmarketPriceUpdater?style=for-the-badge&label=release&color=8A2BE2"></a> 
+  <a href="https://github.com/ProfessorShroom/PlutoPriceUpdater/actions/workflows/build.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/ProfessorShroom/PlutoPriceUpdater/build.yml?style=for-the-badge&label=build"></a>
+  <a href="https://github.com/ProfessorShroom/PlutoPriceUpdater/releases"><img alt="Release" src="https://img.shields.io/github/v/release/ProfessorShroom/PlutoPriceUpdater?style=for-the-badge&label=release&color=8A2BE2"></a> 
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10.0-512BD4?style=for-the-badge"> 
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64%20%2F%20Linux%20(Flatpak)-0078D4?style=for-the-badge&logo=windows&logoColor=white"> 
-  <a href="https://github.com/ProfessorShroom/CardmarketPriceUpdater/blob/main/LICENSE.md"><img alt="License" src="https://img.shields.io/badge/license-Personal%20Use-blue?style=for-the-badge"></a> 
+  <a href="https://github.com/ProfessorShroom/PlutoPriceUpdater/blob/main/LICENSE.md"><img alt="License" src="https://img.shields.io/badge/license-Personal%20Use-blue?style=for-the-badge"></a> 
 </p>
 
-## Cardmarket Price Updater
+## PlutoPrice Updater
 
 **_Copyright © Charlie Howard 2025-2026 All rights reserved_**
 
-A C# based GUI/CLI that gets prices from [Cardmarket](https://www.cardmarket.com/en) based on spreadsheet contents for collection value purposes in GBP (£), EUR (€) or USD ($).
+_Formerly Cardmarket Price Updater._
+
+A C# based GUI/CLI that keeps a spreadsheet of your card collection priced, for collection value purposes in GBP (£), EUR (€) or USD ($). Prices come from [TCGplayer](https://www.tcgplayer.com), priced separately for each printing and edition, with [Cardmarket](https://www.cardmarket.com/en)'s price guide as a backup, and can be adjusted for each card's condition. See [Price sources and condition](#price-sources-and-condition).
 
 Currently supports Magic: The Gathering, Pokémon and Yu-Gi-Oh!
 
-[Current Release Download](https://github.com/ProfessorShroom/CardmarketPriceUpdater/releases)
+[Current Release Download](https://github.com/ProfessorShroom/PlutoPriceUpdater/releases)
 
-At the moment, the cardmarket ID is manual, but when Cardmarket open up their API again, I will try to automate it.
-
-The prices are based on an average of everything, so 1st Edition and Unlimited, etc. Once Cardmarket open up the API, I will be able to specify this to 1st Edition as this is what collectors want.
+Each card is identified by its Cardmarket ID, which you add yourself (see [Usage](#usage)); the matching TCGplayer product is found automatically.
 
 ### Screenshots
 
 <p align="center">
-  <img src="images/cardmarketPriceUpdater.png" alt="Cardmarket Price Updater - Update Prices"/>
+  <img src="images/plutoPriceUpdater.png" alt="PlutoPrice Updater - Update Prices"/>
 </p>
 
 <p align="center">
-  <img src="images/cardmarketPriceUpdaterCollection.png" alt="Cardmarket Price Updater - Collection"/>
+  <img src="images/plutoPriceUpdaterCollection.png" alt="PlutoPrice Updater - Collection"/>
 </p>
 
 ### Platforms
@@ -42,40 +42,42 @@ The prices are based on an average of everything, so 1st Edition and Unlimited, 
 
 ### Installation & Updating (Linux via Flatpak)
 
-To install or update to the latest release, run the included `updateCardmarketPriceUpdaterFlatpak.sh` script. It checks the latest release, and only downloads and installs it if you're not already up to date:
+To install or update to the latest release, run the included `updatePlutoPriceUpdaterFlatpak.sh` script. It checks the latest release, and only downloads and installs it if you're not already up to date:
 
 ```bash
-curl -sL https://raw.githubusercontent.com/ProfessorShroom/CardmarketPriceUpdater/main/scripts/updateCardmarketPriceUpdaterFlatpak.sh | bash
+curl -sL https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/scripts/updatePlutoPriceUpdaterFlatpak.sh | bash
 ```
 
 Or, if you'd rather download the script and run it yourself:
 
 ```bash
-chmod +x scripts/updateCardmarketPriceUpdaterFlatpak.sh
-./scripts/updateCardmarketPriceUpdaterFlatpak.sh
+chmod +x scripts/updatePlutoPriceUpdaterFlatpak.sh
+./scripts/updatePlutoPriceUpdaterFlatpak.sh
 ```
 
 Once installed, launch it with `flatpak run io.github.professorshroom.CardmarketPriceUpdater` or from your app menu.
 
 ### Installation & Updating (Linux CLI / headless)
 
-For headless servers, or anywhere you just want the CLI with no Flatpak, GUI runtime, or display required, use the included `updateCardmarketPriceUpdater.sh` script. It installs the self-contained Linux binary to `~/.local/bin` (make sure that's on your PATH), and re-running it later updates to the latest release only if a newer one is available:
+Installed it before the rename? The new scripts update an existing install in place - your settings are carried over, and the old `CardmarketPriceUpdater` command keeps working. The old script names still work too.
+
+For headless servers, or anywhere you just want the CLI with no Flatpak, GUI runtime, or display required, use the included `updatePlutoPriceUpdater.sh` script. It installs the self-contained Linux binary to `~/.local/bin` (make sure that's on your PATH), and re-running it later updates to the latest release only if a newer one is available:
 
 ```bash
-curl -sL https://raw.githubusercontent.com/ProfessorShroom/CardmarketPriceUpdater/main/scripts/updateCardmarketPriceUpdater.sh | bash
+curl -sL https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/scripts/updatePlutoPriceUpdater.sh | bash
 ```
 
 Or, if you'd rather download the script and run it yourself:
 
 ```bash
-chmod +x scripts/updateCardmarketPriceUpdater.sh
-./scripts/updateCardmarketPriceUpdater.sh
+chmod +x scripts/updatePlutoPriceUpdater.sh
+./scripts/updatePlutoPriceUpdater.sh
 ```
 
 Then run from anywhere - see [CLI Usage](#cli-usage) below for the available flags:
 
 ```bash
-CardmarketPriceUpdater /f ./Template.ods
+PlutoPriceUpdater /f ./Template.ods
 ```
 
 ### Usage
@@ -106,7 +108,35 @@ Another way to obtain the ID is by going to the card listing page and opening in
 
 The value is what you put in Cardmarket ID.
 
+Condition is optional. If your sheet has a `Condition` column, each card's price is scaled down from the Near Mint price by its condition (see [Price sources and condition](#price-sources-and-condition)). Leave it blank for Near Mint. Graded cards (an Edition of PSA, BGS, CGC or SGC) are never discounted.
+
+TCGplayer ID and Price Source are optional too. With a `TCGplayer ID` column, the program fills in the TCGplayer product it matched each card to, so you can check it; if a match is wrong, type the right ID in (it's the number in the card's tcgplayer.com/product/... link) and it's used from then on. With a `Price Source` column, each row says whether its price came from TCGplayer or Cardmarket.
+
 Own? and Bought For are only required if you want to use the collection value part of the sheet, as this will add up the values of the cards you own and show you the amount left to spend. These values are an average so not 100% accurate but it's better than nothing. If you pulled a card yourself, put `Pulled` in Bought For instead of a price; it counts as nothing spent.
+
+### Price sources and condition
+
+Cardmarket's free price guide mixes every language and condition of a card into one number, so for English cards (especially 1st Edition and US prints) it's often off. By default the program now uses **TCGplayer** market prices (worked out from recent sales, priced separately for each printing - 1st Edition / Unlimited / Limited, Normal / Holofoil / Reverse Holofoil) and uses the **Cardmarket** price for any card TCGplayer doesn't have or has no recent sales for. TCGplayer prices are in US dollars and converted to your currency. Pick "Cardmarket only" in the price source dropdown, use `/p c` on the CLI, or set `priceSource` to `Cardmarket` to go back to the old behaviour. The Trend / 7-day / 30-day choice applies to Cardmarket prices.
+
+TCGplayer prices come from [tcgcsv.com](https://tcgcsv.com), a free daily copy of TCGplayer's catalogue (updated around 20:00 UTC). TCGplayer uses different IDs from Cardmarket, so each card is matched once and remembered in `tcgplayer-map.json` next to the config file:
+
+- **Magic: The Gathering** - exact, using [Scryfall](https://scryfall.com), which stores both IDs.
+- **Yu-Gi-Oh!** - by set code, rarity and card name (Set Code and Rarity columns needed). Colour variants (Duelist League, Legendary Decks) and art variants (Rarity Collection A/B/C) are told apart.
+- **Pokémon** - by set name, card number and card name (Set Name and Set Code columns needed).
+
+Cards that aren't sold on TCGplayer - EU-only prints like `LOB-E056`, Japanese cards, most stamped promos - keep using Cardmarket. A card that couldn't be matched is tried again after a week. To redo every match, delete `tcgplayer-map.json`.
+
+**Condition.** The Condition column takes TCGplayer's grades (`NM`, `LP`, `MP`, `HP`, `DMG`) or Cardmarket's (`MT`, `NM`, `EX`, `GD`, `Light Played`, `PL`, `PO`), written out or abbreviated. A bare `LP` means TCGplayer's Lightly Played; Cardmarket's grades line up as EX = LP, GD and "Light Played" = MP, PL = HP, PO = DMG. Neither TCGplayer's free data nor Cardmarket's price guide has prices per condition, so the Near Mint price is multiplied by:
+
+| Condition | % of Near Mint |
+|---|---|
+| Near Mint / Mint | 100% |
+| Lightly Played (EX) | 80% |
+| Moderately Played (GD) | 62% |
+| Heavily Played (PL) | 45% |
+| Damaged (PO) | 30% |
+
+These come from Cardex's comparison of the actual condition prices of about 16,800 English Pokémon printings (medians: LP 66%, MP 46%, HP 33%, DMG 26% for cards up to 2016; 77% / 61% / 44% / 38% for 2017-2019) together with the usual guide and buylist ranges (LP 80-90%, MP 60-75%, HP 40-55%, DMG 20-35%). Older cards lose more value from wear than newer ones, so if your collection is mostly vintage you may want lower numbers. Change them with `conditionPercentages` in the config file.
 
 ### Collection Viewer
 
@@ -131,19 +161,29 @@ Every run copies your spreadsheet into a `Backups` folder next to it before maki
 
 ### Retries
 
-Downloads (price guide + FX rate) automatically retry a few times with a short backoff if Cardmarket or the FX API has a hiccup, instead of failing the whole run on one bad request. Retry count and delay are configurable (see below).
+Downloads (price guide, TCGplayer prices + FX rate) automatically retry a few times with a short backoff if Cardmarket or the FX API has a hiccup, instead of failing the whole run on one bad request. Retry count and delay are configurable (see below).
 
 ### Config file
 
-Your last-used currency, price type and default game are remembered automatically. Retry and backup settings live in a small JSON config file:
+Your last-used currency, price source, price type and default game are remembered automatically. Retry and backup settings live in a small JSON config file:
 
-- Windows: `%AppData%\CardmarketPriceUpdater\config.json`
-- Linux: `~/.config/CardmarketPriceUpdater/config.json` (or the Flatpak-sandboxed equivalent)
+- Windows: `%AppData%\PlutoPriceUpdater\config.json`
+- Linux: `~/.config/PlutoPriceUpdater/config.json` (or the Flatpak-sandboxed equivalent)
+
+If you used the app before it was renamed, your settings, image cache and TCGplayer matches are copied over from the old `CardmarketPriceUpdater` folder the first time it runs.
 
 ```json
 {
   "currencyMode": "AUTO",
   "priceType": "avg30",
+  "priceSource": "TCGplayer",
+  "conditionPercentages": {
+    "NM": 100,
+    "LP": 80,
+    "MP": 62,
+    "HP": 45,
+    "DMG": 30
+  },
   "defaultGame": "YuGiOh",
   "embedImages": true,
   "maxRetries": 3,
@@ -158,14 +198,15 @@ It's created automatically on first run with these defaults - delete it to reset
 
 Run the executable from a terminal using these commands for headless use (same on Windows and Linux):
 
-- /f to specify a filename, for example: `./Cardmarket-Price-Updater /f ./Template.ods`
-- /d to specify a directory, this will run through every .xlsx and .ods in that directory, for example: `./Cardmarket-Price-Updater /d ./`
+- /f to specify a filename, for example: `./PlutoPrice-Updater /f ./Template.ods`
+- /d to specify a directory, this will run through every .xlsx and .ods in that directory, for example: `./PlutoPrice-Updater /d ./`
 - /r combined with /d, also searches subdirectories
-- /c to specify a currency, by default it's set to auto which will use GBP, for example: `./Cardmarket-Price-Updater /c e /f ./Template.ods` (`/c e` is EUR €, `/c p` is GBP £, `/c u` is USD $)
-- /g to specify the game used when the spreadsheet has no Game column (or a blank Game cell), for example: `./Cardmarket-Price-Updater /g p /f ./Template.ods` (`/g y` is Yu-Gi-Oh!, `/g m` is Magic: The Gathering, `/g p` is Pokémon; defaults to Yu-Gi-Oh!)
+- /c to specify a currency, by default it's set to auto which will use GBP, for example: `./PlutoPrice-Updater /c e /f ./Template.ods` (`/c e` is EUR €, `/c p` is GBP £, `/c u` is USD $)
+- /g to specify the game used when the spreadsheet has no Game column (or a blank Game cell), for example: `./PlutoPrice-Updater /g p /f ./Template.ods` (`/g y` is Yu-Gi-Oh!, `/g m` is Magic: The Gathering, `/g p` is Pokémon; defaults to Yu-Gi-Oh!)
+- /p to specify the price source, for example: `./PlutoPrice-Updater /p c /f ./Template.ods` (`/p t` is TCGplayer with Cardmarket as backup, `/p c` is Cardmarket only; defaults to TCGplayer)
 - /noimages to skip adding card images, even if the sheet has an Image column
-- /log to log output to a file, for example: `./Cardmarket-Price-Updater /f ./Template.ods /log ./log.txt`
-- /q, /quiet, /s, /silent all allow you to run silently with no console output at all, for example `./Cardmarket-Price-Updater /f ./Template.ods /s`
+- /log to log output to a file, for example: `./PlutoPrice-Updater /f ./Template.ods /log ./log.txt`
+- /q, /quiet, /s, /silent all allow you to run silently with no console output at all, for example `./PlutoPrice-Updater /f ./Template.ods /s`
 
 ### Example Spreadsheet
 
@@ -173,12 +214,12 @@ Run the executable from a terminal using these commands for headless use (same o
 
 | Image | Release Date | Game | Set Name | Set Code | Card Price (£) | Price Updated | Cardmarket ID | Rarity | Own? | Edition | Bought For (£) | Collection Value (£) | Remaining Cards |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/CardmarketPriceUpdater/main/images/template/10000000000000FB0000016E5926FE43.jpg" alt="LOB-001" height="64"> | 03/08/2002 | Yu-Gi-Oh! | Legend of Blue-Eyes White Dragon | LOB-001 | £142.91 | 2026-12-06 | 102241 | Ultra Rare | ✔ | Unlimited | Pulled | £10,973.35 | 1 |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/CardmarketPriceUpdater/main/images/template/10000000000000F60000016410A8A756.jpg" alt="CSOC-EN039" height="64"> | 11/18/2008 | Yu-Gi-Oh! | Crossroads of Chaos | CSOC-EN039 | £305.88 | 2026-12-06 | 108490 | Ghost Rare | ✔ | ✔ | £500.00 | Amount Spent (£) | Upgrades Remaining |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/CardmarketPriceUpdater/main/images/template/10000000000000F1000001665A2A8404.jpg" alt="NKC1-EN002" height="64"> | 09/12/2025 | Yu-Gi-Oh! | Nike Collaboration Cards (special) | NKC1-EN002 | £392.18 | 2026-12-06 | 845882 | Prismatic Secret Rare | ✔ | PSA10 | £200.00 | £6,300.00 | 1 |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/CardmarketPriceUpdater/main/images/template/10000000000000FF00000169DFA7ED96.jpg" alt="BS 4" height="64"> | 01/09/1999 | Pokémon | Base Set | BS 4 | £2,047.59 | 2026-12-06 | 660224 | Holo rare | ✖ | ✖ |  | Amount to Complete Collection (£) | Total Cards |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/CardmarketPriceUpdater/main/images/template/10000000000000FF000001699AE408D4.jpg" alt="PAF 232" height="64"> | 01/26/2024 | Pokémon | Paldean Fates | PAF 232 | £509.90 | 2026-12-06 | 751779 | SIR | ✔ | PSA9 | £600.00 | £2,047.59 | 6 |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/CardmarketPriceUpdater/main/images/template/10000000000000D20000012CD1046F33.jpg" alt="LEA" height="64"> | 08/05/1993 | MTG | Alpha | LEA | £9,622.48 | 2026-12-06 | 5465 | Rare | ✔ | ✔ | £5,000.00 |  | % of Cards Owned |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000000FB0000016E5926FE43.jpg" alt="LOB-001" height="64"> | 03/08/2002 | Yu-Gi-Oh! | Legend of Blue-Eyes White Dragon | LOB-001 | £142.91 | 2026-12-06 | 102241 | Ultra Rare | ✔ | Unlimited | Pulled | £10,973.35 | 1 |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000000F60000016410A8A756.jpg" alt="CSOC-EN039" height="64"> | 11/18/2008 | Yu-Gi-Oh! | Crossroads of Chaos | CSOC-EN039 | £305.88 | 2026-12-06 | 108490 | Ghost Rare | ✔ | ✔ | £500.00 | Amount Spent (£) | Upgrades Remaining |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000000F1000001665A2A8404.jpg" alt="NKC1-EN002" height="64"> | 09/12/2025 | Yu-Gi-Oh! | Nike Collaboration Cards (special) | NKC1-EN002 | £392.18 | 2026-12-06 | 845882 | Prismatic Secret Rare | ✔ | PSA10 | £200.00 | £6,300.00 | 1 |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000000FF00000169DFA7ED96.jpg" alt="BS 4" height="64"> | 01/09/1999 | Pokémon | Base Set | BS 4 | £2,047.59 | 2026-12-06 | 660224 | Holo rare | ✖ | ✖ |  | Amount to Complete Collection (£) | Total Cards |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000000FF000001699AE408D4.jpg" alt="PAF 232" height="64"> | 01/26/2024 | Pokémon | Paldean Fates | PAF 232 | £509.90 | 2026-12-06 | 751779 | SIR | ✔ | PSA9 | £600.00 | £2,047.59 | 6 |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000000D20000012CD1046F33.jpg" alt="LEA" height="64"> | 08/05/1993 | MTG | Alpha | LEA | £9,622.48 | 2026-12-06 | 5465 | Rare | ✔ | ✔ | £5,000.00 |  | % of Cards Owned |
 |  |  |  |  |  |  |  |  |  |  |  |  |  | 83.33% |
 
 <!-- template-table:end -->
@@ -187,18 +228,28 @@ Run the executable from a terminal using these commands for headless use (same o
 
 #### Latest Update
 
-**Version 4.2.0.1 / 4.2.0.0**
+**Version 5.0.0.0**
 
-- **_4.2.0.1_** Card images are now found for the 2-Player Starter Set (STAX), the 2006-2007 and 2017 World Championship prize cards (WCPS, 2017) and the Shonen Jump Scholastic and Jump Pack promos (JMPS), whose images Cardmarket keeps under a different set code.
-- **_4.2.0.1_** The command line no longer crashes at "Press any key to exit..." when it's run without a console, for example from a script or a scheduled task.
-- **_4.2.0.0_** Added a Recent button to the Update Prices tab to update a spreadsheet you've used before without browsing for it.
-- **_4.2.0.0_** Collection is now the first tab, so it's what you see when the app opens.
+- **_5.0.0.0_** Renamed to PlutoPrice Updater (formerly Cardmarket Price Updater), as prices no longer come only from Cardmarket. Settings, the image cache and TCGplayer matches are copied over from the old config folder the first time it runs, the Flatpak keeps its ID so existing installs update in place, and the old install scripts and `CardmarketPriceUpdater` command still work.
+- **_5.0.0.0_** Prices now come from TCGplayer by default (via tcgcsv.com), priced separately for each printing - 1st Edition / Unlimited / Limited and Normal / Holofoil / Reverse Holofoil - with the Cardmarket price guide used for cards TCGplayer doesn't sell or has no recent sales for. Choose "Cardmarket only" in the new price source dropdown, or use `/p c` on the CLI, to keep the old behaviour.
+- **_5.0.0.0_** Cards are matched to TCGplayer automatically (exactly via Scryfall for MTG; by set code, rarity and name for Yu-Gi-Oh!; by set, number and name for Pokémon) and remembered, so it's only done once per card.
+- **_5.0.0.0_** Optional Condition column: prices are scaled from Near Mint by condition (LP 80%, MP 62%, HP 45%, DMG 30% by default, editable in the config file). Accepts TCGplayer and Cardmarket grades; graded cards aren't discounted.
+- **_5.0.0.0_** Optional TCGplayer ID column, filled in with each card's match and used instead if you type a different ID, and an optional Price Source column showing where each price came from.
+- **_5.0.0.0_** The template has the new Price Source, TCGplayer ID and Condition columns.
+- **_5.0.0.0_** `/d` on the CLI now works with absolute paths on Linux and macOS (they start with `/`, so they were mistaken for the next flag).
 
 
 #### Older Updates
 
 <details markdown="1">
 <summary><strong>Version 4.x - The Collection Update</strong></summary>
+
+**Version 4.2.0.1 / 4.2.0.0**
+
+- **_4.2.0.1_** Card images are now found for the 2-Player Starter Set (STAX), the 2006-2007 and 2017 World Championship prize cards (WCPS, 2017) and the Shonen Jump Scholastic and Jump Pack promos (JMPS), whose images Cardmarket keeps under a different set code.
+- **_4.2.0.1_** The command line no longer crashes at "Press any key to exit..." when it's run without a console, for example from a script or a scheduled task.
+- **_4.2.0.0_** Added a Recent button to the Update Prices tab to update a spreadsheet you've used before without browsing for it.
+- **_4.2.0.0_** Collection is now the first tab, so it's what you see when the app opens.
 
 **Version 4.1.0.0**
 

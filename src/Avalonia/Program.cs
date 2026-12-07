@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.X11;
-using Cardmarket_Price_Updater.Core;
-using CardPriceUpdaterGui;
+using PlutoPrice_Updater.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -11,7 +10,7 @@ using System.Threading;
 
 // Copyright © Charlie Howard 2025-2026 All rights reserved
 
-namespace Cardmarket_Price_Updater
+namespace PlutoPrice_Updater
 {
     internal static class Program
     {
@@ -19,6 +18,7 @@ namespace Cardmarket_Price_Updater
         private static string? logFile = null;
         private static CurrencyMode currencyMode = CurrencyMode.AUTO;
         private static GameType? gameOverride = null;
+        private static PriceSource? priceSourceOverride = null;
         private static bool? embedImagesOverride = null;
 
         static void Log(string msg)
@@ -56,7 +56,7 @@ namespace Cardmarket_Price_Updater
                 try
                 {
                     MessageBoxW(IntPtr.Zero,
-                        $"Cardmarket Price Updater failed to start.\n\n{ex.GetType().Name}: {ex.Message}\n\nFull details written to:\n{CrashLogPath}",
+                        $"PlutoPrice Updater failed to start.\n\n{ex.GetType().Name}: {ex.Message}\n\nFull details written to:\n{CrashLogPath}",
                         "Startup Error", 0x10);
                 }
                 catch { }
@@ -129,7 +129,8 @@ namespace Cardmarket_Price_Updater
                 if (arg == "/f" && i + 1 < args.Length) file = args[i + 1];
                 if (arg == "/d")
                 {
-                    dir = (i + 1 < args.Length && !args[i + 1].StartsWith("/"))
+                    // On Linux/macOS an absolute path starts with "/" just like a flag, so an existing folder wins.
+                    dir = (i + 1 < args.Length && (Directory.Exists(args[i + 1]) || !args[i + 1].StartsWith("/")))
                         ? args[i + 1]
                         : AppContext.BaseDirectory;
                 }
@@ -145,6 +146,17 @@ namespace Cardmarket_Price_Updater
                         _ => CurrencyMode.AUTO
                     };
                 }
+                if (arg == "/p" && i + 1 < args.Length)
+                {
+                    priceSourceOverride = args[i + 1].ToLowerInvariant() switch
+                    {
+                        "t" or "tcg" or "tcgplayer" => PriceSource.TCGplayer,
+                        "c" or "cm" or "cardmarket" => PriceSource.Cardmarket,
+                        _ => null
+                    };
+                    if (priceSourceOverride is null)
+                        Log($"Unrecognised price source \"{args[i + 1]}\" for /p (use t or c) - using {config.PriceSource}.");
+                }
                 if (arg == "/g" && i + 1 < args.Length)
                 {
                     gameOverride = GameTypeExtensions.ParseGame(args[i + 1]);
@@ -153,7 +165,7 @@ namespace Cardmarket_Price_Updater
                 }
             }
 
-            var updater = new PriceUpdater(Log, config, currencyMode, null, gameOverride, embedImagesOverride);
+            var updater = new PriceUpdater(Log, config, currencyMode, null, gameOverride, embedImagesOverride, priceSourceOverride);
 
             List<string> files = new();
             if (!string.IsNullOrWhiteSpace(file)) files.Add(file);

@@ -38,7 +38,7 @@ jobs:
           fi
           cat notes.md
 
-          TITLE="Cardmarket Price Updater ${TAG}"
+          TITLE="PlutoPrice Updater ${TAG}"
           FLAGS=()
           case "$VERSION" in *b*) FLAGS+=(--prerelease); TITLE="${TITLE} Beta" ;; esac
 

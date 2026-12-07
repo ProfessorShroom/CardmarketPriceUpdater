@@ -4,6 +4,7 @@ import sys
 START = "#### Latest Update"
 
 MAJOR_TITLES = {
+    "5": "The PlutoPrice Update",
     "1": "The Initial Release",
 }
 

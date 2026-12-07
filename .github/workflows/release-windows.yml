@@ -23,7 +23,7 @@ jobs:
 
       - name: Publish self-contained win-x64
         run: |
-          dotnet publish src/Avalonia/Cardmarket-Price-Updater.App.csproj `
+          dotnet publish src/Avalonia/PlutoPrice-Updater.App.csproj `
             -c Release -r win-x64 `
             --self-contained true `
             -p:PublishSingleFile=true `
@@ -32,14 +32,14 @@ jobs:
       - name: Stage executable
         shell: pwsh
         run: |
-          Copy-Item "publish-win-x64/Cardmarket-Price-Updater.exe" "CardmarketPriceUpdater.exe"
+          Copy-Item "publish-win-x64/PlutoPrice-Updater.exe" "PlutoPriceUpdater.exe"
 
       - name: Upload to the release
         uses: softprops/action-gh-release@v3
         with:
-          name: "Cardmarket Price Updater ${{ github.ref_name }}${{ contains(github.ref_name, 'b') && ' Beta' || '' }}"
+          name: "PlutoPrice Updater ${{ github.ref_name }}${{ contains(github.ref_name, 'b') && ' Beta' || '' }}"
           prerelease: ${{ contains(github.ref_name, 'b') }}
-          files: CardmarketPriceUpdater.exe
+          files: PlutoPriceUpdater.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -57,7 +57,7 @@ jobs:
       - name: Switch to main, keeping the tagged project file
         run: |
           git checkout -B main origin/main
-          git checkout "$GITHUB_SHA" -- src/Avalonia/Cardmarket-Price-Updater.App.csproj
+          git checkout "$GITHUB_SHA" -- src/Avalonia/PlutoPrice-Updater.App.csproj
           git reset -q
 
       - name: Update update.xml
@@ -65,7 +65,7 @@ jobs:
 
       - name: Commit update.xml
         run: |
-          git checkout -- src/Avalonia/Cardmarket-Price-Updater.App.csproj
+          git checkout -- src/Avalonia/PlutoPrice-Updater.App.csproj
           git add update.xml
           if git diff --cached --quiet; then
             echo "update.xml unchanged."

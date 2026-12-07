@@ -22,7 +22,7 @@ jobs:
 
       - name: Publish self-contained linux-x64
         run: |
-          dotnet publish src/Avalonia/Cardmarket-Price-Updater.App.csproj \
+          dotnet publish src/Avalonia/PlutoPrice-Updater.App.csproj \
             -c Release -r linux-x64 \
             --self-contained true \
             -p:PublishSingleFile=true \
@@ -30,7 +30,7 @@ jobs:
 
       - name: Package tarball
         run: |
-          tar -C publish-linux-x64 -czf CardmarketPriceUpdater-linux-x64.tar.gz .
+          tar -C publish-linux-x64 -czf PlutoPriceUpdater-linux-x64.tar.gz .
 
       - name: Upload to the release
         uses: softprops/action-gh-release@v3
@@ -39,8 +39,8 @@ jobs:
           # to the release for that tag, creating it if it doesn't exist yet
           # (so it doesn't matter whether this job or another one runs first).
           tag_name: ${{ github.ref_name }}
-          name: "Cardmarket Price Updater ${{ github.ref_name }}${{ contains(github.ref_name, 'b') && ' Beta' || '' }}"
+          name: "PlutoPrice Updater ${{ github.ref_name }}${{ contains(github.ref_name, 'b') && ' Beta' || '' }}"
           prerelease: ${{ contains(github.ref_name, 'b') }}
-          files: CardmarketPriceUpdater-linux-x64.tar.gz
+          files: PlutoPriceUpdater-linux-x64.tar.gz
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

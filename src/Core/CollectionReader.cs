@@ -8,7 +8,7 @@ using System.Text;
 
 // Copyright © Charlie Howard 2025-2026 All rights reserved
 
-namespace Cardmarket_Price_Updater.Core
+namespace PlutoPrice_Updater.Core
 {
     public enum CardStatus
     {
@@ -211,7 +211,10 @@ namespace Cardmarket_Price_Updater.Core
                     string h = raw.ToLowerInvariant();
                     if (h.Length == 0) continue;
 
-                    if (h.Contains("card price"))
+                    if (h.Contains("tcgplayer")) Set("tcgid", c);
+                    else if (h.Contains("price source")) Set("source", c);
+                    else if (h.Contains("condition")) Set("condition", c);
+                    else if (h.Contains("card price"))
                     {
                         Set("price", c);
                         currency = CurrencyFromHeader(raw);

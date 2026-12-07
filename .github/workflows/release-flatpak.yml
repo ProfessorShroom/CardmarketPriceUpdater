@@ -26,7 +26,7 @@ jobs:
 
       - name: Publish self-contained linux-x64
         run: |
-          dotnet publish src/Avalonia/Cardmarket-Price-Updater.App.csproj \
+          dotnet publish src/Avalonia/PlutoPrice-Updater.App.csproj \
             -c Release -r linux-x64 \
             --self-contained true \
             -o publish-linux-x64
@@ -45,7 +45,7 @@ jobs:
           runtime: org.freedesktop.Platform
           runtime-version: '25.08'
           sdk: org.freedesktop.Sdk
-          command: Cardmarket-Price-Updater
+          command: PlutoPrice-Updater
           finish-args:
             - --share=network
             - --share=ipc
@@ -53,10 +53,10 @@ jobs:
             - --device=dri
             - --filesystem=home
           modules:
-            - name: cardmarket-price-updater
+            - name: plutoprice-updater
               buildsystem: simple
               build-commands:
-                - install -Dm755 publish-linux-x64/Cardmarket-Price-Updater /app/bin/Cardmarket-Price-Updater
+                - install -Dm755 publish-linux-x64/PlutoPrice-Updater /app/bin/PlutoPrice-Updater
                 - install -Dm644 desktop-file /app/share/applications/io.github.professorshroom.CardmarketPriceUpdater.desktop
                 - install -Dm644 appdata-file /app/share/metainfo/io.github.professorshroom.CardmarketPriceUpdater.appdata.xml
                 - install -Dm644 icon-file /app/share/icons/hicolor/256x256/apps/io.github.professorshroom.CardmarketPriceUpdater.png
@@ -79,13 +79,13 @@ jobs:
         run: flatpak-builder --force-clean --repo=repo build-dir ci-manifest.yml
 
       - name: Create bundle
-        run: flatpak build-bundle repo CardmarketPriceUpdater.flatpak io.github.professorshroom.CardmarketPriceUpdater
+        run: flatpak build-bundle repo PlutoPriceUpdater.flatpak io.github.professorshroom.CardmarketPriceUpdater
 
       - name: Upload to the release
         uses: softprops/action-gh-release@v3
         with:
-          name: "Cardmarket Price Updater ${{ github.ref_name }}${{ contains(github.ref_name, 'b') && ' Beta' || '' }}"
+          name: "PlutoPrice Updater ${{ github.ref_name }}${{ contains(github.ref_name, 'b') && ' Beta' || '' }}"
           prerelease: ${{ contains(github.ref_name, 'b') }}
-          files: CardmarketPriceUpdater.flatpak
+          files: PlutoPriceUpdater.flatpak
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

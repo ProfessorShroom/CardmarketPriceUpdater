@@ -6,7 +6,7 @@ using System.Xml.Linq;
 // Copyright © Charlie Howard 2025-2026 All rights reserved
 
 
-namespace Cardmarket_Price_Updater.Core
+namespace PlutoPrice_Updater.Core
 {
     public record UpdateInfo(Version Version, string DownloadUrl, string ChangelogUrl, bool Mandatory);
 

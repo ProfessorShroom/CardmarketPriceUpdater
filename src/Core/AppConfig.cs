@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 
 // Copyright © Charlie Howard 2025-2026 All rights reserved
 
-namespace Cardmarket_Price_Updater.Core
+namespace PlutoPrice_Updater.Core
 {
     public class AppConfig
     {
@@ -16,6 +16,13 @@ namespace Cardmarket_Price_Updater.Core
 
         [JsonPropertyName("priceType")]
         public PriceType PriceType { get; set; } = PriceType.avg30;
+
+        [JsonPropertyName("priceSource")]
+        public PriceSource PriceSource { get; set; } = PriceSource.TCGplayer;
+
+        // % of the Near Mint price used for each condition in a sheet's Condition column.
+        [JsonPropertyName("conditionPercentages")]
+        public Dictionary<CardCondition, decimal> ConditionPercentages { get; set; } = CardConditions.DefaultPercentages();
 
         [JsonPropertyName("defaultGame")]
         public GameType DefaultGame { get; set; } = GameTypeExtensions.Default;
@@ -99,9 +106,45 @@ namespace Cardmarket_Price_Updater.Core
                 Environment.SpecialFolder.ApplicationData,
                 Environment.SpecialFolderOption.Create);
 
-            string dir = Path.Combine(baseDir, "CardmarketPriceUpdater");
+            string dir = Path.Combine(baseDir, ConfigFolderName);
+            if (!Directory.Exists(dir))
+                MigrateFromOldName(Path.Combine(baseDir, OldConfigFolderName), dir);
             Directory.CreateDirectory(dir);
             return dir;
+        }
+
+        private const string ConfigFolderName = "PlutoPriceUpdater";
+
+        // The app was called Cardmarket Price Updater until 5.0.
+        private const string OldConfigFolderName = "CardmarketPriceUpdater";
+
+        // Copies (doesn't move) the old settings, image cache and TCGplayer matches, so an older
+        // version still installed alongside keeps working.
+        private static void MigrateFromOldName(string oldDir, string newDir)
+        {
+            if (!Directory.Exists(oldDir))
+                return;
+
+            string temp = newDir + ".migrating";
+            try
+            {
+                if (Directory.Exists(temp))
+                    Directory.Delete(temp, true);
+
+                foreach (string file in Directory.EnumerateFiles(oldDir, "*", SearchOption.AllDirectories))
+                {
+                    string target = Path.Combine(temp, Path.GetRelativePath(oldDir, file));
+                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                    File.Copy(file, target, true);
+                }
+
+                Directory.CreateDirectory(temp);
+                Directory.Move(temp, newDir);
+            }
+            catch
+            {
+                try { if (Directory.Exists(temp)) Directory.Delete(temp, true); } catch { }
+            }
         }
 
         public static string GetDefaultPath() =>

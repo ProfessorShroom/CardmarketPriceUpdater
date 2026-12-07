@@ -1,4 +1,3 @@
-using Cardmarket_Price_Updater.Core;
 using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
@@ -11,7 +10,7 @@ using System.Threading.Tasks;
 
 // Copyright © Charlie Howard 2025-2026 All rights reserved
 
-namespace CardPriceUpdaterGui
+namespace PlutoPrice_Updater.Core
 {
     public class PriceUpdater
     {
@@ -23,6 +22,8 @@ namespace CardPriceUpdaterGui
         private readonly int _backupRetentionCount;
         private readonly GameType _defaultGame;
         private readonly bool _embedImages;
+        private readonly PriceSource _priceSource;
+        private readonly IReadOnlyDictionary<CardCondition, decimal>? _conditionPercentages;
 
         public PriceUpdater(
             Action<string>? log = null,
@@ -32,7 +33,9 @@ namespace CardPriceUpdaterGui
             double retryDelaySeconds = 2,
             int backupRetentionCount = 5,
             GameType defaultGame = GameTypeExtensions.Default,
-            bool embedImages = true)
+            bool embedImages = true,
+            PriceSource priceSource = PriceSource.TCGplayer,
+            IReadOnlyDictionary<CardCondition, decimal>? conditionPercentages = null)
         {
             _log = log;
             _mode = mode;
@@ -42,9 +45,11 @@ namespace CardPriceUpdaterGui
             _backupRetentionCount = backupRetentionCount;
             _defaultGame = defaultGame;
             _embedImages = embedImages;
+            _priceSource = priceSource;
+            _conditionPercentages = conditionPercentages;
         }
 
-        public PriceUpdater(Action<string>? log, AppConfig config, CurrencyMode? modeOverride = null, PriceType? priceTypeOverride = null, GameType? gameOverride = null, bool? embedImagesOverride = null)
+        public PriceUpdater(Action<string>? log, AppConfig config, CurrencyMode? modeOverride = null, PriceType? priceTypeOverride = null, GameType? gameOverride = null, bool? embedImagesOverride = null, PriceSource? priceSourceOverride = null)
             : this(
                 log,
                 modeOverride ?? config.CurrencyMode,
@@ -53,7 +58,9 @@ namespace CardPriceUpdaterGui
                 config.RetryDelaySeconds,
                 config.BackupRetentionCount,
                 gameOverride ?? config.DefaultGame,
-                embedImagesOverride ?? config.EmbedImages)
+                embedImagesOverride ?? config.EmbedImages,
+                priceSourceOverride ?? config.PriceSource,
+                config.ConditionPercentages)
         {
         }
 
@@ -90,9 +97,16 @@ namespace CardPriceUpdaterGui
                 using var pkg = isOds ? null : new ExcelPackage(new FileInfo(temp));
                 var ods = isOds ? OdsWorkbook.Load(temp) : null;
                 ISheet ws = isOds ? ods!.FirstSheet : new EpplusSheet(pkg!.Workbook.Worksheets[0]);
-                var (row, priceCol, tsCol, pidCol, gameCol, imgCol, setCol) = FindHeader(ws);
+                var header = CollectionReader.FindHeader(ws);
+                int Col(string key) => header != null && header.Cols.TryGetValue(key, out int c) ? c : -1;
+                int row = header?.Row ?? -1;
+                int priceCol = Col("price"), tsCol = Col("updated"), pidCol = Col("pid"), gameCol = Col("game"),
+                    imgCol = Col("image"), setCol = Col("setcode"), setNameCol = Col("setname"), rarityCol = Col("rarity"),
+                    nameCol = Col("name"), editionCol = Col("edition"), conditionCol = Col("condition"),
+                    tcgIdCol = Col("tcgid"), sourceCol = Col("source");
+                string Text(int r, int c) => c == -1 ? string.Empty : ws.GetText(r, c).Trim();
 
-                if (row == -1)
+                if (row == -1 || tsCol == -1)
                 {
                     Log("ERROR: Could not find required column headers (Card Price, Price Updated, Cardmarket ID) in first 20 rows.");
                     return;
@@ -112,6 +126,9 @@ namespace CardPriceUpdaterGui
                 int last = ws.LastRow;
 
                 var rows = new List<(int Row, int Pid, GameType Game, string SetCode)>();
+                var tcgRows = new List<TcgRow>();
+                var conditions = new Dictionary<int, CardCondition?>();
+                var unknownConditions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var unknownGames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
                 for (int r = row + 1; r <= last; r++)
@@ -135,9 +152,24 @@ namespace CardPriceUpdaterGui
                         }
                     }
 
-                    string setCode = setCol == -1 ? string.Empty : ws.GetText(r, setCol).Trim();
+                    string setCode = Text(r, setCol);
                     rows.Add((r, pid, game, setCode));
+
+                    string edition = Text(r, editionCol);
+                    string conditionText = Text(r, conditionCol);
+                    var condition = CardConditions.Parse(conditionText);
+                    if (condition == null && conditionText.Length > 0 && unknownConditions.Add(conditionText))
+                        Log($"WARNING: Unrecognised condition \"{conditionText}\" - pricing those rows as Near Mint.");
+                    conditions[r] = CardConditions.IsGraded(edition) ? null : condition;
+
+                    int? manualTcgId = int.TryParse(Text(r, tcgIdCol), out int tid) && tid > 0 ? tid : null;
+                    tcgRows.Add(new TcgRow(r, game, pid, Text(r, setNameCol), setCode, Text(r, rarityCol),
+                        Text(r, nameCol), edition, manualTcgId));
                 }
+
+                if (conditionCol != -1)
+                    Log("Condition column found - prices are scaled by condition (" +
+                        string.Join(", ", Enum.GetValues<CardCondition>().Select(c => $"{c} {CardConditions.Multiplier(c, _conditionPercentages) * 100:0.#}%")) + ").");
 
                 var maps = new Dictionary<GameType, Dictionary<int, decimal>>();
                 foreach (var game in rows.Select(x => x.Game).Distinct())
@@ -148,6 +180,7 @@ namespace CardPriceUpdaterGui
                 }
 
                 decimal fx = 1m;
+                decimal usdPerEur = 1.08m;
                 bool convert = true;
                 string targetSymbol = "GBP";
 
@@ -158,6 +191,7 @@ namespace CardPriceUpdaterGui
                         {
                             var rates = GetFxRatesAsync(http).Result;
                             fx = rates["GBP"];
+                            usdPerEur = rates["USD"];
                             targetSymbol = "GBP";
                             Log($"AUTO FX: 1 EUR = {fx} GBP");
                         }
@@ -170,13 +204,18 @@ namespace CardPriceUpdaterGui
                         break;
 
                     case CurrencyMode.GBP:
-                        fx = GetFxRatesAsync(http).Result["GBP"];
+                        {
+                            var rates = GetFxRatesAsync(http).Result;
+                            fx = rates["GBP"];
+                            usdPerEur = rates["USD"];
+                        }
                         targetSymbol = "GBP";
                         Log("Forced GBP mode");
                         break;
 
                     case CurrencyMode.USD:
                         fx = GetFxRatesAsync(http).Result["USD"];
+                        usdPerEur = fx;
                         targetSymbol = "USD";
                         Log("Forced USD mode");
                         break;
@@ -184,24 +223,86 @@ namespace CardPriceUpdaterGui
                     case CurrencyMode.EUR:
                     default:
                         convert = false;
+                        targetSymbol = "EUR";
                         Log("EUR mode selected");
+                        try { usdPerEur = GetFxRatesAsync(http).Result["USD"]; }
+                        catch { if (_priceSource == PriceSource.TCGplayer) Log($"FX lookup failed - using 1 EUR = {usdPerEur} USD for TCGplayer prices."); }
                         break;
                 }
 
-                int updatedCount = 0;
+                // TCGplayer prices are in US dollars: USD -> target = (EUR -> target) / (EUR -> USD).
+                decimal usdToTarget = targetSymbol == "USD" ? 1m : (convert ? fx : 1m) / usdPerEur;
+
+                var tcgPrices = new Dictionary<int, TcgPrice>();
+                var tcgProductIds = new Dictionary<int, int>();
+                if (_priceSource == PriceSource.TCGplayer && tcgRows.Count > 0)
+                {
+                    Log("Getting TCGplayer prices (tcgcsv.com)...");
+                    try
+                    {
+                        tcgPrices = new TcgPlayerSource(http, _log, _maxRetries, _retryDelaySeconds)
+                            .GetPricesAsync(tcgRows, tcgProductIds).Result;
+                    }
+                    catch (Exception ex)
+                    {
+                        Log($"TCGplayer prices failed ({ex.GetBaseException().Message}) - using Cardmarket for every card.");
+                    }
+                }
+
+                int updatedCount = 0, fromTcg = 0, fromCardmarket = 0, idsWritten = 0;
                 var missing = new List<string>();
 
                 foreach (var (r, pid, game, _) in rows)
                 {
-                    if (!maps[game].TryGetValue(pid, out var eur))
+                    decimal value;
+                    string source;
+
+                    if (tcgPrices.TryGetValue(r, out var tcg))
+                    {
+                        value = tcg.Usd * usdToTarget;
+                        source = "TCGplayer";
+                        fromTcg++;
+                    }
+                    else if (maps[game].TryGetValue(pid, out var eur))
+                    {
+                        value = convert ? eur * fx : eur;
+                        source = "Cardmarket";
+                        fromCardmarket++;
+                    }
+                    else
                     {
                         missing.Add($"{pid} ({game.DisplayName()})");
                         continue;
                     }
-                    decimal value = convert ? Math.Round(eur * fx, 2) : eur;
+
+                    value = Math.Round(value * CardConditions.Multiplier(conditions.GetValueOrDefault(r), _conditionPercentages), 2);
                     ws.SetNumber(r, priceCol, value);
                     ws.SetText(r, tsCol, DateTime.Now.ToString("yyyy-MM-dd"));
+                    if (sourceCol != -1)
+                        ws.SetText(r, sourceCol, source);
                     updatedCount++;
+                }
+
+                // Fill in TCGplayer IDs we matched, so they can be checked and corrected by hand.
+                if (tcgIdCol != -1)
+                {
+                    foreach (var (r, productId) in tcgProductIds)
+                    {
+                        if (ws.GetText(r, tcgIdCol).Trim().Length == 0)
+                        {
+                            ws.SetNumber(r, tcgIdCol, productId);
+                            idsWritten++;
+                        }
+                    }
+                }
+
+                if (_priceSource == PriceSource.TCGplayer)
+                {
+                    Log($"Prices: {fromTcg} from TCGplayer, {fromCardmarket} from Cardmarket (not on TCGplayer or no recent TCGplayer sales).");
+                    if (tcgIdCol == -1)
+                        Log("Tip: add a \"TCGplayer ID\" column to see (and correct) which TCGplayer product each card was matched to.");
+                    else if (idsWritten > 0)
+                        Log($"Filled in {idsWritten} TCGplayer ID(s).");
                 }
 
                 if (imgCol != -1 && setCol != -1 && _embedImages)
@@ -324,29 +425,6 @@ namespace CardPriceUpdaterGui
                     ["USD"] = ratesEl.GetProperty("USD").GetDecimal()
                 };
             }, _maxRetries, _retryDelaySeconds, _log, "FX rate lookup");
-        }
-
-        private (int headerRow, int priceCol, int tsCol, int pidCol, int gameCol, int imgCol, int setCol) FindHeader(ISheet ws)
-        {
-            int maxRow = Math.Min(20, ws.LastRow);
-            int maxCol = ws.LastCol;
-            for (int r = 1; r <= maxRow; r++)
-            {
-                int price = -1, ts = -1, pid = -1, game = -1, img = -1, set = -1;
-                for (int c = 1; c <= maxCol; c++)
-                {
-                    var h = ws.GetText(r, c).ToLower();
-                    if (h.Contains("card price")) price = c;
-                    if (h.Contains("price updated")) ts = c;
-                    if (h.Contains("cardmarket id")) pid = c;
-                    if (h.Contains("game")) game = c;
-                    if (h.Contains("image")) img = c;
-                    if (h.Contains("set code")) set = c;
-                }
-                if (price != -1 && ts != -1 && pid != -1)
-                    return (r, price, ts, pid, game, img, set);
-            }
-            return (-1, -1, -1, -1, -1, -1, -1);
         }
     }
 }

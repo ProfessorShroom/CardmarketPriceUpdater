@@ -5,7 +5,7 @@ using System.IO;
 
 // Copyright © Charlie Howard 2025-2026 All rights reserved
 
-namespace Cardmarket_Price_Updater.Core
+namespace PlutoPrice_Updater.Core
 {
     public static class CollectionWriter
     {

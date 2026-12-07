@@ -1,6 +1,6 @@
 # Personal Use License
 
-Repository Name: CardmarketPriceUpdater
+Repository Name: PlutoPriceUpdater
 Copyright © 2025-2026 Charlie Howard All Rights Reserved
 
 ## 1. Grant of License

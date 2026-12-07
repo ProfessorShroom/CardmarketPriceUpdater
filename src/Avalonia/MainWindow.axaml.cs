@@ -2,8 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
-using Cardmarket_Price_Updater.Core;
-using CardPriceUpdaterGui;
+using PlutoPrice_Updater.Core;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -14,11 +13,16 @@ using System.Threading.Tasks;
 
 // Copyright © Charlie Howard 2025-2026 All rights reserved
 
-namespace Cardmarket_Price_Updater
+namespace PlutoPrice_Updater
 {
     public partial class MainWindow : Window
     {
         private sealed record PriceTypeItem(PriceType Value, string Text)
+        {
+            public override string ToString() => Text;
+        }
+
+        private sealed record PriceSourceItem(PriceSource Value, string Text)
         {
             public override string ToString() => Text;
         }
@@ -35,6 +39,15 @@ namespace Cardmarket_Price_Updater
         public MainWindow()
         {
             InitializeComponent();
+
+            // ---------------- PRICE SOURCE DROPDOWN ----------------
+            var sources = new List<PriceSourceItem>
+            {
+                new(PriceSource.TCGplayer, "TCGplayer (Cardmarket backup)"),
+                new(PriceSource.Cardmarket, "Cardmarket only"),
+            };
+            PriceSourceCombo.ItemsSource = sources;
+            PriceSourceCombo.SelectedItem = sources.FirstOrDefault(i => i.Value == _config.PriceSource) ?? sources[0];
 
             // ---------------- PRICE TYPE DROPDOWN ----------------
             var items = new List<PriceTypeItem>
@@ -66,7 +79,7 @@ namespace Cardmarket_Price_Updater
             // ---------------- VERSION LABEL ----------------
             var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(4) ?? "0.0.0.0";
             VersionLink.Content = $"Version {version}";
-            VersionLink.Click += (_, __) => OpenUrl(_updateDownloadUrl ?? "https://professorshroom.com/projects/Cardmarket_Price_Updater/#changelog");
+            VersionLink.Click += (_, __) => OpenUrl(_updateDownloadUrl ?? "https://professorshroom.com/projects/PlutoPrice_Updater/#changelog");
 
             StartButton.Click += StartButton_Click;
             Collection.RecentFilesChanged += ShowUpdateRecent;
@@ -88,7 +101,7 @@ namespace Cardmarket_Price_Updater
         {
             var current = Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0, 0);
             var update = await UpdateChecker.CheckAsync(
-                "https://raw.githubusercontent.com/ProfessorShroom/CardmarketPriceUpdater/refs/heads/main/update.xml",
+                "https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/refs/heads/main/update.xml",
                 current);
 
             if (update is null) return;
@@ -189,11 +202,13 @@ namespace Cardmarket_Price_Updater
                 var selectedPriceType = ((PriceTypeItem)PriceTypeCombo.SelectedItem!).Value;
                 var selectedCurrency = SelectedCurrency;
                 var selectedGame = ((GameItem)GameCombo.SelectedItem!).Value;
+                var selectedSource = ((PriceSourceItem)PriceSourceCombo.SelectedItem!).Value;
 
                 _config = AppConfig.Load();
                 _config.CurrencyMode = selectedCurrency;
                 _config.PriceType = selectedPriceType;
                 _config.DefaultGame = selectedGame;
+                _config.PriceSource = selectedSource;
                 _config.EmbedImages = ImagesCheck.IsChecked == true;
                 _config.Save();
 
@@ -203,7 +218,7 @@ namespace Cardmarket_Price_Updater
 
                     await Task.Run(() =>
                     {
-                        new PriceUpdater(AppendLog, _config, selectedCurrency, selectedPriceType, selectedGame).Run(path);
+                        new PriceUpdater(AppendLog, _config, selectedCurrency, selectedPriceType, selectedGame, priceSourceOverride: selectedSource).Run(path);
                     });
 
                     Collection.AddRecent(path);

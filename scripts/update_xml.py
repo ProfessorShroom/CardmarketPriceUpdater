@@ -1,7 +1,7 @@
 import re
 import sys
 
-CSPROJ = "src/Avalonia/Cardmarket-Price-Updater.App.csproj"
+CSPROJ = "src/Avalonia/PlutoPrice-Updater.App.csproj"
 
 
 def numbers(version):
