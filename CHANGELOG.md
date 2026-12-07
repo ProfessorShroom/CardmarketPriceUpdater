@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.1.0.1
+
+### Fixed
+- The red/green status line along the top of each card on the Collection tab had square corners that poked out past the card's rounded outline. It now follows the outline.
+
 ## 5.1.0.0
 
 ### Added

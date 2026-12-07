@@ -201,7 +201,7 @@
             <DataTemplate x:DataType="local:CardTile">
               <Border Classes="tile" Classes.selected="{Binding IsSelected}" ToolTip.Tip="{Binding Tooltip}">
                 <DockPanel>
-                  <Border DockPanel.Dock="Top" Height="4" Background="{Binding StatusBrush}" />
+                  <Border DockPanel.Dock="Top" Height="4" CornerRadius="4,4,0,0" Background="{Binding StatusBrush}" />
 
                   <StackPanel Margin="10,10,10,12" Spacing="2">
                     <Border Height="210" Background="{DynamicResource ImageWellBg}" CornerRadius="4" Margin="0,0,0,8">
