@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.0.2.0
+
+### Added
+- A button at the start of the Update Prices tab, named after the spreadsheet open on the Collection tab (e.g. "Update Template"), that updates that spreadsheet without browsing for it, then reloads it.
+
+### Fixed
+- The screenshots in the README and on the website showed the wrong tabs (the Update Prices one showed an empty Collection tab, and the Collection one showed Update Prices).
+
 ## 5.0.1.0
 
 ### Changed

@@ -82,6 +82,11 @@ namespace PlutoPrice_Updater
             VersionLink.Click += (_, __) => OpenUrl(_updateDownloadUrl ?? "https://professorshroom.com/projects/PlutoPrice_Updater/#changelog");
 
             StartButton.Click += StartButton_Click;
+            UpdateCurrentButton.Click += async (_, __) =>
+            {
+                if (Collection.CurrentPath is { } current)
+                    await RunUpdatesAsync(new[] { current });
+            };
             Collection.RecentFilesChanged += ShowUpdateRecent;
             ShowUpdateRecent(Collection.RecentFiles);
 
@@ -188,6 +193,22 @@ namespace PlutoPrice_Updater
 
             UpdateRecentButton.Flyout = files.Count > 0 ? menu : null;
             UpdateRecentButton.IsEnabled = files.Count > 0 && StartButton.IsEnabled;
+
+            // The Collection tab adds a file to the recent list whenever it opens one, so this also follows it.
+            ShowUpdateCurrent();
+        }
+
+        // "Update <file>" for the spreadsheet open on the Collection tab.
+        private void ShowUpdateCurrent()
+        {
+            string? path = Collection.CurrentPath;
+            UpdateCurrentButton.Content = path == null
+                ? "Update Loaded File"
+                : $"Update {System.IO.Path.GetFileNameWithoutExtension(path)}";
+            ToolTip.SetTip(UpdateCurrentButton, path == null
+                ? "Open a spreadsheet on the Collection tab first"
+                : $"Update the prices in the spreadsheet open on the Collection tab ({path})");
+            UpdateCurrentButton.IsEnabled = path != null && StartButton.IsEnabled;
         }
 
         private async Task RunUpdatesAsync(IReadOnlyList<string> paths)
@@ -195,7 +216,7 @@ namespace PlutoPrice_Updater
             if (!StartButton.IsEnabled)
                 return;
 
-            StartButton.IsEnabled = UpdateRecentButton.IsEnabled = false;
+            StartButton.IsEnabled = UpdateRecentButton.IsEnabled = UpdateCurrentButton.IsEnabled = false;
             try
             {
                 OutputBox.Text = string.Empty;
@@ -238,6 +259,7 @@ namespace PlutoPrice_Updater
             {
                 StartButton.IsEnabled = true;
                 UpdateRecentButton.IsEnabled = Collection.RecentFiles.Count > 0;
+                ShowUpdateCurrent();
             }
         }
 

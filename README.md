@@ -153,6 +153,7 @@ Open the **Collection** tab in the app to browse a spreadsheet visually: every c
 - Images come from the sheet's Image column, or from the app's `ImageCache` if the sheet doesn't have one.
 - If a card's image couldn't be downloaded, open it in the editor and press **Add image...** to choose a picture yourself (JPG, PNG, WebP, BMP or GIF). It goes into the card's Image cell, replacing any picture already there, and into the `ImageCache` so price updates reuse it.
 - **Editing** - click a card to open it in the side panel, pick its Edition (or use the ✔ / 1st Edition / Limited / Unlimited / ✖ buttons), enter what you paid in **Bought for**, and press **Save** (or Enter). Only the Edition and Bought For cells are changed; Own? and the summary cells update themselves. A backup is made before the first change to each file, and saving is refused while the file is open in LibreOffice or Excel, so your change isn't overwritten.
+- The first button on the **Update Prices** tab is named after the spreadsheet open on the Collection tab (e.g. **Update Template**) and updates it, then reloads it.
 - After you update prices on the **Update Prices** tab, the Collection tab loads that spreadsheet automatically. **Reload** re-reads it if you've edited the file yourself.
 
 ### Backups
@@ -228,6 +229,17 @@ Run the executable from a terminal using these commands for headless use (same o
 
 #### Latest Update
 
+**Version 5.0.2.0**
+
+- **_5.0.2.0_** A button at the start of the Update Prices tab, named after the spreadsheet open on the Collection tab (e.g. "Update Template"), that updates that spreadsheet without browsing for it, then reloads it.
+- **_5.0.2.0_** The screenshots in the README and on the website showed the wrong tabs (the Update Prices one showed an empty Collection tab, and the Collection one showed Update Prices).
+
+
+#### Older Updates
+
+<details markdown="1">
+<summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
+
 **Version 5.0.1.0**
 
 - **_5.0.1.0_** When TCGplayer has no recent sales for a card but has copies for sale, the cheapest listing is used instead of falling back to Cardmarket. Price Source shows it as e.g. `TCGplayer (Unlimited, lowest listing)`, since an asking price can be well above what the card actually sells for. Cards with no sales or listings on TCGplayer still use Cardmarket.
@@ -238,12 +250,6 @@ Run the executable from a terminal using these commands for headless use (same o
 - **_5.0.1.0_** Prize Pack cards are now matched when the sheet says they're stamped, and Battle Academy cards when it doesn't (every Battle Academy card is stamped on TCGplayer). Battle Academy's several stamped versions of one card are paired by price, like Yu-Gi-Oh! versions.
 - **_5.0.1.0_** Cards remembered as "not on TCGplayer" are looked for again after updating, instead of waiting a week.
 - **_5.0.1.0_** Cards with their Edition set to "Unlimited" were treated as Limited Edition, so they always fell back to the Cardmarket price instead of using TCGplayer's Unlimited price.
-
-
-#### Older Updates
-
-<details markdown="1">
-<summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
 
 **Version 5.0.0.1 / 5.0.0.0 - The PlutoPrice Update**
 

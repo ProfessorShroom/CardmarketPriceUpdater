@@ -32,6 +32,14 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="5.0.2.0" date="2026-12-07">
+      <description>
+        <ul>
+          <li>A button at the start of the Update Prices tab, named after the spreadsheet open on the Collection tab (e.g. "Update Template"), that updates that spreadsheet without browsing for it, then reloads it.</li>
+          <li>The screenshots in the README and on the website showed the wrong tabs (the Update Prices one showed an empty Collection tab, and the Collection one showed Update Prices).</li>
+        </ul>
+      </description>
+    </release>
     <release version="5.0.1.0" date="2026-12-07">
       <description>
         <ul>

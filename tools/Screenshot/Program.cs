@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -30,15 +31,17 @@ namespace PlutoPrice_Updater.Tools.Screenshot
             var window = new MainWindow();
             window.Show();
 
-            Pump();
-            Capture(window, pricesOutput);
-
             var tabs = window.FindControl<TabControl>("Tabs")
                 ?? throw new InvalidOperationException("Tabs control not found.");
             var collection = window.FindControl<CollectionView>("Collection")
                 ?? throw new InvalidOperationException("Collection view not found.");
 
-            tabs.SelectedIndex = 1;
+            // Pick tabs by name, not position, so reordering the tabs doesn't swap the screenshots.
+            SelectTab(tabs, "Update Prices");
+            Pump();
+            Capture(window, pricesOutput);
+
+            SelectTab(tabs, "Collection");
             Task load = collection.LoadAsync(template);
             while (!load.IsCompleted)
             {
@@ -52,6 +55,12 @@ namespace PlutoPrice_Updater.Tools.Screenshot
 
             Environment.Exit(0);
             return 0;
+        }
+
+        private static void SelectTab(TabControl tabs, string header)
+        {
+            tabs.SelectedItem = tabs.Items.OfType<TabItem>().FirstOrDefault(t => (t.Header as string) == header)
+                ?? throw new InvalidOperationException($"Tab \"{header}\" not found.");
         }
 
         private static void Pump()
