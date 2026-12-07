@@ -30,6 +30,10 @@ namespace PlutoPrice_Updater.Core
         [JsonPropertyName("embedImages")]
         public bool EmbedImages { get; set; } = true;
 
+        // The app's look: false = the blue-to-purple gradient, true = dark mode.
+        [JsonPropertyName("darkMode")]
+        public bool DarkMode { get; set; } = false;
+
         [JsonPropertyName("maxRetries")]
         public int MaxRetries { get; set; } = 3;
 

@@ -171,13 +171,21 @@ namespace PlutoPrice_Updater.Core
                     Log("Condition column found - prices are scaled by condition (" +
                         string.Join(", ", Enum.GetValues<CardCondition>().Select(c => $"{c} {CardConditions.Multiplier(c, _conditionPercentages) * 100:0.#}%")) + ").");
 
+                // Cardmarket keeps one product for a card and its reverse holo, with the reverse holo's prices
+                // in the "-holo" fields.
                 var maps = new Dictionary<GameType, Dictionary<int, decimal>>();
+                var holoMaps = new Dictionary<GameType, Dictionary<int, decimal>>();
                 foreach (var game in rows.Select(x => x.Game).Distinct())
                 {
                     Log($"Downloading {game.DisplayName()} price guide...");
                     using var doc = DownloadPriceGuideAsync(http, game).Result;
                     maps[game] = BuildPriceMap(doc);
+                    holoMaps[game] = BuildPriceMap(doc, "-holo");
                 }
+
+                bool IsReverse(string rarity) => rarity.Contains("reverse", StringComparison.OrdinalIgnoreCase);
+                bool TryCardmarket(GameType g, int id, string rarity, out decimal eur) =>
+                    IsReverse(rarity) ? holoMaps[g].TryGetValue(id, out eur) : maps[g].TryGetValue(id, out eur);
 
                 decimal fx = 1m;
                 decimal usdPerEur = 1.08m;
@@ -242,7 +250,7 @@ namespace PlutoPrice_Updater.Core
                     {
                         // Cardmarket's price helps tell apart versions TCGplayer names differently (V.1 / V.2).
                         var withPrices = tcgRows
-                            .Select(t => t with { CardmarketPrice = maps[t.Game].TryGetValue(t.CardmarketId, out var eur) ? eur : null })
+                            .Select(t => t with { CardmarketPrice = TryCardmarket(t.Game, t.CardmarketId, t.Rarity, out var eur) ? eur : null })
                             .ToList();
                         tcgPrices = new TcgPlayerSource(http, _log, _maxRetries, _retryDelaySeconds)
                             .GetPricesAsync(withPrices, tcgProductIds).Result;
@@ -292,7 +300,7 @@ namespace PlutoPrice_Updater.Core
                         if (tcg.LowestListing)
                             fromListings++;
                     }
-                    else if (maps[game].TryGetValue(pid, out var eur))
+                    else if (TryCardmarket(game, pid, Text(r, rarityCol), out var eur))
                     {
                         value = convert ? eur * fx : eur;
                         source = "Cardmarket";
@@ -339,7 +347,7 @@ namespace PlutoPrice_Updater.Core
                 if (imgCol != -1 && setCol != -1 && _embedImages)
                 {
                     var images = new CardImageProvider(http, _log);
-                    int added = 0, alreadyThere = 0;
+                    int added = 0, alreadyThere = 0, fromTcgImages = 0;
 
                     foreach (var (r, pid, game, setCode) in rows)
                     {
@@ -351,12 +359,18 @@ namespace PlutoPrice_Updater.Core
 
                         try
                         {
-                            var data = images.GetAsync(game, pid, setCode).Result;
+                            // The TCGplayer product this run matched, or the one already in the sheet's TCGplayer ID column.
+                            int? tcgId = tcgProductIds.TryGetValue(r, out int matched) ? matched
+                                : int.TryParse(Text(r, tcgIdCol), out int typed) && typed > 0 ? typed : null;
+
+                            var data = images.GetAsync(game, pid, setCode, tcgId).Result;
                             if (data == null)
                                 continue;
 
                             ws.SetImage(r, imgCol, data);
                             added++;
+                            if (tcgId != null && images.LastFromTcgPlayer)
+                                fromTcgImages++;
                         }
                         catch (Exception ex)
                         {
@@ -364,7 +378,7 @@ namespace PlutoPrice_Updater.Core
                         }
                     }
 
-                    Log($"Images: {added} added, {alreadyThere} already in the sheet.");
+                    Log($"Images: {added} added ({fromTcgImages} from TCGplayer, {added - fromTcgImages} from Cardmarket), {alreadyThere} already in the sheet.");
                 }
 
                 if (ods != null) ods.Save(temp);
@@ -402,7 +416,7 @@ namespace PlutoPrice_Updater.Core
             return JsonDocument.Parse(json);
         }
 
-        private Dictionary<int, decimal> BuildPriceMap(JsonDocument doc)
+        private Dictionary<int, decimal> BuildPriceMap(JsonDocument doc, string suffix = "")
         {
             var map = new Dictionary<int, decimal>();
 
@@ -414,7 +428,9 @@ namespace PlutoPrice_Updater.Core
                 _ => "avg30"
             };
 
-            Log($"Using price field: {fieldName}");
+            if (suffix.Length == 0)
+                Log($"Using price field: {fieldName}");
+            fieldName += suffix;
 
             if (!doc.RootElement.TryGetProperty("priceGuides", out var guides))
                 return map;

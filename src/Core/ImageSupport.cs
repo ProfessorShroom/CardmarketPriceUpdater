@@ -173,6 +173,69 @@ namespace PlutoPrice_Updater.Core
             _ => 5
         };
 
+        // TCGplayer's picture when the card has a TCGplayer product: about three times the resolution of
+        // Cardmarket's, and special versions (Poké Ball pattern, Cosmos holo...) have their own. Otherwise, or if
+        // TCGplayer has no picture, Cardmarket's.
+        public async Task<byte[]?> GetAsync(GameType game, int productId, string setCode, int? tcgProductId)
+        {
+            LastFromTcgPlayer = false;
+            if (tcgProductId is > 0 && await GetTcgPlayerAsync(tcgProductId.Value) is { } tcg)
+            {
+                LastFromTcgPlayer = true;
+                return tcg;
+            }
+            return await GetAsync(game, productId, setCode);
+        }
+
+        // Whether the last GetAsync with a TCGplayer ID got TCGplayer's picture (for the run summary).
+        public bool LastFromTcgPlayer { get; private set; }
+
+        private const string TcgImageUrl = "https://tcgplayer-cdn.tcgplayer.com/product/{0}_in_600x600.jpg";
+
+        private async Task<byte[]?> GetTcgPlayerAsync(int tcgProductId)
+        {
+            string cachePath = Path.Combine(_cacheDir, $"TCGplayer{tcgProductId}.img");
+            try
+            {
+                if (File.Exists(cachePath))
+                {
+                    var cached = await File.ReadAllBytesAsync(cachePath);
+                    if (ImageInfo.IsImage(cached))
+                        return cached;
+                }
+            }
+            catch
+            {
+            }
+
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, string.Format(TcgImageUrl, tcgProductId));
+                req.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
+                using var resp = await _http.SendAsync(req);
+                if (!resp.IsSuccessStatusCode)
+                    return null;
+
+                var bytes = await resp.Content.ReadAsByteArrayAsync();
+                if (!ImageInfo.IsImage(bytes))
+                    return null;
+
+                try
+                {
+                    Directory.CreateDirectory(_cacheDir);
+                    await File.WriteAllBytesAsync(cachePath, bytes);
+                }
+                catch
+                {
+                }
+                return bytes;
+            }
+            catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException)
+            {
+                return null;
+            }
+        }
+
         public async Task<byte[]?> GetAsync(GameType game, int productId, string setCode)
         {
             string cachePath = Path.Combine(_cacheDir, $"{game}{productId}.img");

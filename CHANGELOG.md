@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.1.0.0
+
+### Added
+- New look: a blue-to-purple gradient behind the whole app, with see-through panels.
+- Dark mode button at the top right, to switch to a plain dark look (the gradient stays on the tab strip). The app remembers your choice.
+
+### Changed
+- Card images come from TCGplayer when the card has a TCGplayer product: about three times the resolution of Cardmarket's, and special versions (Poké Ball and Master Ball patterns, Cosmos holos) get their own picture. Cards without one still get Cardmarket's image. Pictures already in a sheet are left as they are.
+
+### Fixed
+- Reverse holo rows (a rarity containing "Reverse") are priced as reverse holos: TCGplayer's Reverse Holofoil price, or Cardmarket's reverse holo price when TCGplayer has none, instead of the normal card's price.
+
 ## 5.0.3.0
 
 ### Added

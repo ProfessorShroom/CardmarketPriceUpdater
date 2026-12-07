@@ -94,7 +94,7 @@ Set Name isn't required, but is just so you know what set that card is from, if,
 
 Set Code is only really used for Yu-Gi-Oh! from what I can tell, as that has a code on the card, eg, LOB-001, whereas others like MTG and Pokémon do not.
 
-Image is optional. If your sheet has a column with the header `Image` (and a `Set Code` column), the program downloads a small thumbnail of each card from Cardmarket and places it in that column, making the rows taller so it fits. It works out each card's image folder from its Set Code (for example `LOB-001` uses `.../5/LOB/...` and `YAC1-JP001` uses `.../5/YAC1-JP/...`) and checks it by actually requesting the image. Images are saved in an `ImageCache` folder next to the config file so each card is only downloaded once, and rows that already have a picture are left alone. To turn it off untick the "Card images" box in the app, use the `/noimages` flag, or set `embedImages` to `false` in the config file.
+Image is optional. If your sheet has a column with the header `Image` (and a `Set Code` column), the program downloads a picture of each card and places it in that column, making the rows taller so it fits. Pictures come from TCGplayer when the card has a TCGplayer product (they're sharper, and special versions like Poké Ball patterns have their own), and from Cardmarket otherwise. For Cardmarket pictures it works out each card's image folder from its Set Code (for example `LOB-001` uses `.../5/LOB/...` and `YAC1-JP001` uses `.../5/YAC1-JP/...`) and checks it by actually requesting the image. Images are saved in an `ImageCache` folder next to the config file so each card is only downloaded once, and rows that already have a picture are left alone. To turn it off untick the "Card images" box in the app, use the `/noimages` flag, or set `embedImages` to `false` in the config file.
 
 Card Price and Price Updated are filled out by the program, so leave them blank; they will get overwritten if you fill them out.
 
@@ -144,6 +144,8 @@ These come from Cardex's comparison of the actual condition prices of about 16,8
 
 Open the **Collection** tab in the app to browse a spreadsheet visually: every card is shown as a tile with its image, set, rarity, price, edition and what you paid for it.
 
+The app has a blue-to-purple gradient look; the **☾ Dark** button at the top right switches to dark mode (and **☀ Light** back), and the app remembers your choice (`darkMode` in the config file).
+
 - **Status filters** - each card is put into one of three groups, using the same rules as the template's Edition column:
   - **Owned** - ✔, 1st Edition, PSA9, PSA10, etc.
   - **Needs upgrade** - Unlimited, or PSA1 to PSA8
@@ -189,6 +191,7 @@ If you used the app before it was renamed, your settings, image cache and TCGpla
   },
   "defaultGame": "YuGiOh",
   "embedImages": true,
+  "darkMode": false,
   "maxRetries": 3,
   "retryDelaySeconds": 2,
   "backupRetentionCount": 5
@@ -231,15 +234,22 @@ Run the executable from a terminal using these commands for headless use (same o
 
 #### Latest Update
 
-**Version 5.0.3.0**
+**Version 5.1.0.0**
 
-- **_5.0.3.0_** Optional Price Override column: a price typed into it is used as the card's price and never replaced, for cards the price sources get wrong - graded cards, or fast-moving promos whose averages lag behind. It isn't scaled by condition, Price Source shows "Price Override", and it works on rows without a Cardmarket ID too. The template has the new column, after Card Price.
+- **_5.1.0.0_** New look: a blue-to-purple gradient behind the whole app, with see-through panels.
+- **_5.1.0.0_** Dark mode button at the top right, to switch to a plain dark look (the gradient stays on the tab strip). The app remembers your choice.
+- **_5.1.0.0_** Card images come from TCGplayer when the card has a TCGplayer product: about three times the resolution of Cardmarket's, and special versions (Poké Ball and Master Ball patterns, Cosmos holos) get their own picture. Cards without one still get Cardmarket's image. Pictures already in a sheet are left as they are.
+- **_5.1.0.0_** Reverse holo rows (a rarity containing "Reverse") are priced as reverse holos: TCGplayer's Reverse Holofoil price, or Cardmarket's reverse holo price when TCGplayer has none, instead of the normal card's price.
 
 
 #### Older Updates
 
 <details markdown="1">
 <summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
+
+**Version 5.0.3.0**
+
+- **_5.0.3.0_** Optional Price Override column: a price typed into it is used as the card's price and never replaced, for cards the price sources get wrong - graded cards, or fast-moving promos whose averages lag behind. It isn't scaled by condition, Price Source shows "Price Override", and it works on rows without a Cardmarket ID too. The template has the new column, after Card Price.
 
 **Version 5.0.2.0**
 

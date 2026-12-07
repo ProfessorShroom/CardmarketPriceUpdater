@@ -38,7 +38,21 @@ namespace PlutoPrice_Updater
 
         public MainWindow()
         {
+            AppTheme.Apply(_config.DarkMode);
             InitializeComponent();
+
+            DarkModeToggle.IsChecked = _config.DarkMode;
+            DarkModeToggle.Content = _config.DarkMode ? "☀ Light" : "☾ Dark";
+            DarkModeToggle.IsCheckedChanged += (_, __) =>
+            {
+                bool dark = DarkModeToggle.IsChecked == true;
+                AppTheme.Apply(dark);
+                DarkModeToggle.Content = dark ? "☀ Light" : "☾ Dark";
+                var cfg = AppConfig.Load();
+                cfg.DarkMode = dark;
+                cfg.Save();
+                _config.DarkMode = dark;
+            };
 
             // ---------------- PRICE SOURCE DROPDOWN ----------------
             var sources = new List<PriceSourceItem>

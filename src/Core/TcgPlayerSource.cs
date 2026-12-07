@@ -258,10 +258,15 @@ namespace PlutoPrice_Updater.Core
                 order.Add("Limited");
                 strict = true;
             }
+            // A reverse holo is priced only as one; if TCGplayer has no Reverse Holofoil price, Cardmarket's
+            // reverse holo price is used instead of the normal card's.
+            else if (r.Contains("reverse"))
+            {
+                order.Add("Reverse Holofoil");
+                strict = true;
+            }
             else
             {
-                if (r.Contains("reverse"))
-                    order.Add("Reverse Holofoil");
                 if (r.Contains("non-holo") || r.Contains("non holo"))
                     order.AddRange(new[] { "Normal", "Unlimited" });
 
