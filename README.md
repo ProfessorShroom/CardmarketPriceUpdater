@@ -212,15 +212,15 @@ Run the executable from a terminal using these commands for headless use (same o
 
 <!-- template-table:start -->
 
-| Image | Release Date | Game | Set Name | Set Code | Card Price (£) | Price Updated | Cardmarket ID | Rarity | Own? | Edition | Bought For (£) | Collection Value (£) | Remaining Cards |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000000FB0000016E5926FE43.jpg" alt="LOB-001" height="64"> | 03/08/2002 | Yu-Gi-Oh! | Legend of Blue-Eyes White Dragon | LOB-001 | £142.91 | 2026-12-06 | 102241 | Ultra Rare | ✔ | Unlimited | Pulled | £10,973.35 | 1 |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000000F60000016410A8A756.jpg" alt="CSOC-EN039" height="64"> | 11/18/2008 | Yu-Gi-Oh! | Crossroads of Chaos | CSOC-EN039 | £305.88 | 2026-12-06 | 108490 | Ghost Rare | ✔ | ✔ | £500.00 | Amount Spent (£) | Upgrades Remaining |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000000F1000001665A2A8404.jpg" alt="NKC1-EN002" height="64"> | 09/12/2025 | Yu-Gi-Oh! | Nike Collaboration Cards (special) | NKC1-EN002 | £392.18 | 2026-12-06 | 845882 | Prismatic Secret Rare | ✔ | PSA10 | £200.00 | £6,300.00 | 1 |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000000FF00000169DFA7ED96.jpg" alt="BS 4" height="64"> | 01/09/1999 | Pokémon | Base Set | BS 4 | £2,047.59 | 2026-12-06 | 660224 | Holo rare | ✖ | ✖ |  | Amount to Complete Collection (£) | Total Cards |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000000FF000001699AE408D4.jpg" alt="PAF 232" height="64"> | 01/26/2024 | Pokémon | Paldean Fates | PAF 232 | £509.90 | 2026-12-06 | 751779 | SIR | ✔ | PSA9 | £600.00 | £2,047.59 | 6 |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000000D20000012CD1046F33.jpg" alt="LEA" height="64"> | 08/05/1993 | MTG | Alpha | LEA | £9,622.48 | 2026-12-06 | 5465 | Rare | ✔ | ✔ | £5,000.00 |  | % of Cards Owned |
-|  |  |  |  |  |  |  |  |  |  |  |  |  | 83.33% |
+| Image | Release Date | Game | Set Name | Set Code | Card Price (£) | Price Updated | Price Source | Cardmarket ID | TCGplayer ID | Rarity | Own? | Edition | Condition | Bought For (£) | Collection Value (£) | Remaining Cards |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000000FB0000016E5926FE43.jpg" alt="LOB-001" height="64"> | 03/08/2002 | Yu-Gi-Oh! | Legend of Blue-Eyes White Dragon | LOB-001 | £142.91 | 2026-12-07 |  | 102241 |  | Ultra Rare | ✔ | Unlimited |  | Pulled | £10,967.81 | 1 |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000000F60000016410A8A756.jpg" alt="CSOC-EN039" height="64"> | 11/18/2008 | Yu-Gi-Oh! | Crossroads of Chaos | CSOC-EN039 | £305.88 | 2026-12-07 |  | 108490 |  | Ghost Rare | ✔ | ✔ |  | £500.00 | Amount Spent (£) | Upgrades Remaining |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000000F1000001665A2A8404.jpg" alt="NKC1-EN002" height="64"> | 09/12/2025 | Yu-Gi-Oh! | Nike Collaboration Cards (special) | NKC1-EN002 | £392.18 | 2026-12-07 |  | 845882 |  | Prismatic Secret Rare | ✔ | PSA10 |  | £200.00 | £6,300.00 | 1 |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000000FF00000169DFA7ED96.jpg" alt="BS 4" height="64"> | 01/09/1999 | Pokémon | Base Set | BS 4 | £2,047.59 | 2026-12-07 |  | 660224 |  | Holo rare | ✖ | ✖ |  |  | Amount to Complete Collection (£) | Total Cards |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000000FF000001699AE408D4.jpg" alt="PAF 232" height="64"> | 01/26/2024 | Pokémon | Paldean Fates | PAF 232 | £504.36 | 2026-12-07 |  | 751779 |  | SIR | ✔ | PSA9 |  | £600.00 | £2,047.59 | 6 |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000000D20000012CD1046F33.jpg" alt="LEA" height="64"> | 08/05/1993 | MTG | Alpha | LEA | £9,622.48 | 2026-12-07 |  | 5465 |  | Rare | ✔ | ✔ |  | £5,000.00 |  | % of Cards Owned |
+|  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 83.33% |
 
 <!-- template-table:end -->
 
