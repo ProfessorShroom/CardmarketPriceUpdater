@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-<id>io.github.professorshroom.CardmarketPriceUpdater</id>
+<id>io.github.professorshroom.PlutoPriceUpdater</id>
+<replaces>
+  <id>io.github.professorshroom.CardmarketPriceUpdater</id>
+</replaces>
 <name>PlutoPrice Updater</name>
 <summary>Track card collection prices in a spreadsheet</summary>
 
@@ -21,7 +24,7 @@
     </p>
   </description>
 
-  <launchable type="desktop-id">io.github.professorshroom.CardmarketPriceUpdater.desktop</launchable>
+  <launchable type="desktop-id">io.github.professorshroom.PlutoPriceUpdater.desktop</launchable>
 
   <url type="homepage">https://github.com/ProfessorShroom/PlutoPriceUpdater</url>
   <url type="bugtracker">https://github.com/ProfessorShroom/PlutoPriceUpdater/issues</url>
@@ -29,10 +32,17 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="5.0.0.1" date="2026-12-07">
+      <description>
+        <ul>
+          <li>The Flatpak's ID is now io.github.professorshroom.PlutoPriceUpdater to match the new name (it was io.github.professorshroom.CardmarketPriceUpdater). The Flatpak update script installs the new app, copies your settings, image cache and TCGplayer matches across, and removes the old one. If you run it with flatpak run, use the new ID.</li>
+        </ul>
+      </description>
+    </release>
     <release version="5.0.0.0" date="2026-12-07">
       <description>
         <ul>
-          <li>Renamed to PlutoPrice Updater (formerly Cardmarket Price Updater), as prices no longer come only from Cardmarket. Settings, the image cache and TCGplayer matches are copied over from the old config folder the first time it runs, the Flatpak keeps its ID so existing installs update in place, and the old install scripts and CardmarketPriceUpdater command still work.</li>
+          <li>Renamed to PlutoPrice Updater (formerly Cardmarket Price Updater), as prices no longer come only from Cardmarket. Settings, the image cache and TCGplayer matches are copied over from the old config folder the first time it runs, the Flatpak is now io.github.professorshroom.PlutoPriceUpdater and the update script swaps the old one for it, bringing your settings across, and the old install scripts and CardmarketPriceUpdater command still work.</li>
           <li>Prices now come from TCGplayer by default (via tcgcsv.com), priced separately for each printing - 1st Edition / Unlimited / Limited and Normal / Holofoil / Reverse Holofoil - with the Cardmarket price guide used for cards TCGplayer doesn't sell or has no recent sales for. Choose "Cardmarket only" in the new price source dropdown, or use /p c on the CLI, to keep the old behaviour.</li>
           <li>Cards are matched to TCGplayer automatically (exactly via Scryfall for MTG; by set code, rarity and name for Yu-Gi-Oh!; by set, number and name for Pokémon) and remembered, so it's only done once per card.</li>
           <li>Optional Condition column: prices are scaled from Near Mint by condition (LP 80%, MP 62%, HP 45%, DMG 30% by default, editable in the config file). Accepts TCGplayer and Cardmarket grades; graded cards aren't discounted.</li>

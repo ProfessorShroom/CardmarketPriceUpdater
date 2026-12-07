@@ -34,7 +34,7 @@ jobs:
 
       - name: Commit changes
         run: |
-          git add README.md packaging/flatpak/io.github.professorshroom.CardmarketPriceUpdater.appdata.xml
+          git add README.md packaging/flatpak/io.github.professorshroom.PlutoPriceUpdater.appdata.xml
           if git diff --cached --quiet; then
             echo "README changelog and appdata unchanged."
             exit 0

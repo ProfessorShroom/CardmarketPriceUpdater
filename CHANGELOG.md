@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.0.1
+
+### Changed
+- The Flatpak's ID is now `io.github.professorshroom.PlutoPriceUpdater` to match the new name (it was `io.github.professorshroom.CardmarketPriceUpdater`). The Flatpak update script installs the new app, copies your settings, image cache and TCGplayer matches across, and removes the old one. If you run it with `flatpak run`, use the new ID.
+
 ## 5.0.0.0
 
 ### Changed

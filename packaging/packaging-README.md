@@ -41,18 +41,18 @@ Flatpak is what covers Ubuntu *and* Fedora from a single artifact, and gives you
    ```
    cd packaging/flatpak
    flatpak-builder --user --install --force-clean --repo=repo builddir \
-     io.github.professorshroom.CardmarketPriceUpdater.yml
+     io.github.professorshroom.PlutoPriceUpdater.yml
    ```
 
 3. Run it:
    ```
-   flatpak run io.github.professorshroom.CardmarketPriceUpdater
+   flatpak run io.github.professorshroom.PlutoPriceUpdater
    ```
 
 4. To distribute, bundle it into a single `.flatpak` file:
    ```
    flatpak build-bundle repo PlutoPrice-Updater.flatpak \
-     io.github.professorshroom.CardmarketPriceUpdater
+     io.github.professorshroom.PlutoPriceUpdater
    ```
    which users install with `flatpak install PlutoPrice-Updater.flatpak`.
 

@@ -20,7 +20,7 @@ rm -rf .flatpak-builder builddir repo local-temp-manifest.yml
 trap 'rm -f local-temp-manifest.yml' EXIT
 
 # Create clean temporary manifest for local files
-cp io.github.professorshroom.CardmarketPriceUpdater.yml local-temp-manifest.yml
+cp io.github.professorshroom.PlutoPriceUpdater.yml local-temp-manifest.yml
 sed -i '/^modules:/,$d' local-temp-manifest.yml
 
 cat << 'EOF' >> local-temp-manifest.yml
@@ -29,17 +29,17 @@ modules:
     buildsystem: simple
     build-commands:
       - install -Dm755 publish-linux-x64/PlutoPrice-Updater /app/bin/PlutoPrice-Updater
-      - install -Dm644 io.github.professorshroom.CardmarketPriceUpdater.desktop /app/share/applications/io.github.professorshroom.CardmarketPriceUpdater.desktop
-      - install -Dm644 io.github.professorshroom.CardmarketPriceUpdater.appdata.xml /app/share/metainfo/io.github.professorshroom.CardmarketPriceUpdater.appdata.xml
-      - install -Dm644 app-icon-256.png /app/share/icons/hicolor/256x256/apps/io.github.professorshroom.CardmarketPriceUpdater.png
+      - install -Dm644 io.github.professorshroom.PlutoPriceUpdater.desktop /app/share/applications/io.github.professorshroom.PlutoPriceUpdater.desktop
+      - install -Dm644 io.github.professorshroom.PlutoPriceUpdater.appdata.xml /app/share/metainfo/io.github.professorshroom.PlutoPriceUpdater.appdata.xml
+      - install -Dm644 app-icon-256.png /app/share/icons/hicolor/256x256/apps/io.github.professorshroom.PlutoPriceUpdater.png
     sources:
       - type: dir
         path: publish-linux-x64
         dest: publish-linux-x64
       - type: file
-        path: io.github.professorshroom.CardmarketPriceUpdater.desktop
+        path: io.github.professorshroom.PlutoPriceUpdater.desktop
       - type: file
-        path: io.github.professorshroom.CardmarketPriceUpdater.appdata.xml
+        path: io.github.professorshroom.PlutoPriceUpdater.appdata.xml
       - type: file
         path: app-icon-256.png
 EOF
@@ -48,7 +48,7 @@ EOF
 flatpak-builder --user --install --force-clean --repo=repo builddir local-temp-manifest.yml
 
 # Bundle into single file
-flatpak build-bundle repo PlutoPriceUpdater.flatpak io.github.professorshroom.CardmarketPriceUpdater
+flatpak build-bundle repo PlutoPriceUpdater.flatpak io.github.professorshroom.PlutoPriceUpdater
 
 echo "Running..."
-flatpak run io.github.professorshroom.CardmarketPriceUpdater
+flatpak run io.github.professorshroom.PlutoPriceUpdater

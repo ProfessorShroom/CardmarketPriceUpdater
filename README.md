@@ -55,11 +55,11 @@ chmod +x scripts/updatePlutoPriceUpdaterFlatpak.sh
 ./scripts/updatePlutoPriceUpdaterFlatpak.sh
 ```
 
-Once installed, launch it with `flatpak run io.github.professorshroom.CardmarketPriceUpdater` or from your app menu.
+Once installed, launch it with `flatpak run io.github.professorshroom.PlutoPriceUpdater` or from your app menu.
 
 ### Installation & Updating (Linux CLI / headless)
 
-Installed it before the rename? The new scripts update an existing install in place - your settings are carried over, and the old `CardmarketPriceUpdater` command keeps working. The old script names still work too.
+Installed it before the rename? Just run the update script again - your settings are carried over, and the old `CardmarketPriceUpdater` command keeps working. The old script names still work too. The Flatpak's ID changed from `io.github.professorshroom.CardmarketPriceUpdater` to `io.github.professorshroom.PlutoPriceUpdater`; the Flatpak update script installs the new one, copies your settings and removes the old one.
 
 For headless servers, or anywhere you just want the CLI with no Flatpak, GUI runtime, or display required, use the included `updatePlutoPriceUpdater.sh` script. It installs the self-contained Linux binary to `~/.local/bin` (make sure that's on your PATH), and re-running it later updates to the latest release only if a newer one is available:
 
@@ -228,8 +228,9 @@ Run the executable from a terminal using these commands for headless use (same o
 
 #### Latest Update
 
-**Version 5.0.0.0**
+**Version 5.0.0.1 / 5.0.0.0**
 
+- **_5.0.0.1_** The Flatpak's ID is now `io.github.professorshroom.PlutoPriceUpdater` to match the new name (it was `io.github.professorshroom.CardmarketPriceUpdater`). The Flatpak update script installs the new app, copies your settings, image cache and TCGplayer matches across, and removes the old one. If you run it with `flatpak run`, use the new ID.
 - **_5.0.0.0_** Renamed to PlutoPrice Updater (formerly Cardmarket Price Updater), as prices no longer come only from Cardmarket. Settings, the image cache and TCGplayer matches are copied over from the old config folder the first time it runs, the Flatpak keeps its ID so existing installs update in place, and the old install scripts and `CardmarketPriceUpdater` command still work.
 - **_5.0.0.0_** Prices now come from TCGplayer by default (via tcgcsv.com), priced separately for each printing - 1st Edition / Unlimited / Limited and Normal / Holofoil / Reverse Holofoil - with the Cardmarket price guide used for cards TCGplayer doesn't sell or has no recent sales for. Choose "Cardmarket only" in the new price source dropdown, or use `/p c` on the CLI, to keep the old behaviour.
 - **_5.0.0.0_** Cards are matched to TCGplayer automatically (exactly via Scryfall for MTG; by set code, rarity and name for Yu-Gi-Oh!; by set, number and name for Pokémon) and remembered, so it's only done once per card.

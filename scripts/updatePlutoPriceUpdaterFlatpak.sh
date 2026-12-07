@@ -1,7 +1,8 @@
 #!/bin/bash
 
-# The Flatpak ID kept its original name when the app was renamed, so existing installs update in place.
-APP_ID="io.github.professorshroom.CardmarketPriceUpdater"
+APP_ID="io.github.professorshroom.PlutoPriceUpdater"
+# The Flatpak's ID before the rename; an install under it is swapped for the new one
+OLD_APP_ID="io.github.professorshroom.CardmarketPriceUpdater"
 REPO="ProfessorShroom/PlutoPriceUpdater"
 INSTALL_DIR="$HOME/.local/share/PlutoPriceUpdater"
 VERSION_FILE="$INSTALL_DIR/flatpak-version.txt"
@@ -41,6 +42,22 @@ echo "$OUTPUT"
 
 # Treat "already installed" as success (e.g. first run before a version file exists)
 if [ $STATUS -eq 0 ] || echo "$OUTPUT" | grep -q "is already installed"; then
+  # Move settings, the image cache and TCGplayer matches across from the old ID, then remove
+  # the old app. Its data is left in ~/.var/app in case anything needs to be recovered.
+  OLD_DATA="$HOME/.var/app/$OLD_APP_ID"
+  NEW_DATA="$HOME/.var/app/$APP_ID"
+  if [ -d "$OLD_DATA" ] && [ ! -e "$NEW_DATA/config" ]; then
+    mkdir -p "$NEW_DATA"
+    for dir in config data cache; do
+      [ -d "$OLD_DATA/$dir" ] && cp -a "$OLD_DATA/$dir" "$NEW_DATA/"
+    done
+    echo "Copied your settings from the old app."
+  fi
+  if flatpak info --user "$OLD_APP_ID" >/dev/null 2>&1; then
+    flatpak uninstall --user --assumeyes "$OLD_APP_ID" >/dev/null 2>&1 \
+      && echo "Removed the old Cardmarket Price Updater app."
+  fi
+
   echo "$LATEST_TAG" > "$VERSION_FILE"
   rm -rf "$OLD_INSTALL_DIR"
   echo "Update complete! Run it with: flatpak run $APP_ID"

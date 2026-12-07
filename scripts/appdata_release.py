@@ -5,7 +5,7 @@ from xml.sax.saxutils import escape
 
 from readme_changelog import parse
 
-APPDATA = "packaging/flatpak/io.github.professorshroom.CardmarketPriceUpdater.appdata.xml"
+APPDATA = "packaging/flatpak/io.github.professorshroom.PlutoPriceUpdater.appdata.xml"
 
 
 def load(path):
