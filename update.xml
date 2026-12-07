@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <item>
-    <version>5.0.1.0</version>
+    <version>5.0.2.0</version>
     <url>https://github.com/ProfessorShroom/PlutoPriceUpdater/releases/latest/download/PlutoPriceUpdater.exe</url>
     <changelog>https://github.com/ProfessorShroom/PlutoPriceUpdater/blob/main/README.md#changelog</changelog>
     <mandatory>false</mandatory>
