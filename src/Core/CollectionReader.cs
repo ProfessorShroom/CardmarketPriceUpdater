@@ -213,6 +213,7 @@ namespace PlutoPrice_Updater.Core
 
                     if (h.Contains("tcgplayer")) Set("tcgid", c);
                     else if (h.Contains("price source")) Set("source", c);
+                    else if (h.Contains("override")) Set("override", c);
                     else if (h.Contains("condition")) Set("condition", c);
                     else if (h.Contains("card price"))
                     {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.3.0
+
+### Added
+- Optional Price Override column: a price typed into it is used as the card's price and never replaced, for cards the price sources get wrong - graded cards, or fast-moving promos whose averages lag behind. It isn't scaled by condition, Price Source shows "Price Override", and it works on rows without a Cardmarket ID too. The template has the new column, after Card Price.
+
 ## 5.0.2.0
 
 ### Added

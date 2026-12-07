@@ -110,6 +110,8 @@ The value is what you put in Cardmarket ID.
 
 Condition is optional. If your sheet has a `Condition` column, each card's price is scaled down from the Near Mint price by its condition (see [Price sources and condition](#price-sources-and-condition)). Leave it blank for Near Mint. Graded cards (an Edition of PSA, BGS, CGC or SGC) are never discounted.
 
+Price Override is optional too. Type a price into a card's `Price Override` cell and it's used as that card's price instead of the TCGplayer or Cardmarket one, every run, until you clear it. Use it for cards the price sources get wrong: graded cards (both sources only price ungraded copies), or rare promos whose averages lag behind what they actually sell for. Overrides aren't scaled by condition, and Price Source shows `Price Override`.
+
 TCGplayer ID and Price Source are optional too. With a `TCGplayer ID` column, the program fills in the TCGplayer product it matched each card to, so you can check it; if a match is wrong, type the right ID in (it's the number in the card's tcgplayer.com/product/... link) and it's used from then on. With a `Price Source` column, each row says where its price came from, including which TCGplayer printing was used - for example `TCGplayer (1st Edition)`, `TCGplayer (Reverse Holofoil)` or `Cardmarket`.
 
 Own? and Bought For are only required if you want to use the collection value part of the sheet, as this will add up the values of the cards you own and show you the amount left to spend. These values are an average so not 100% accurate but it's better than nothing. If you pulled a card yourself, put `Pulled` in Bought For instead of a price; it counts as nothing spent.
@@ -229,16 +231,20 @@ Run the executable from a terminal using these commands for headless use (same o
 
 #### Latest Update
 
-**Version 5.0.2.0**
+**Version 5.0.3.0**
 
-- **_5.0.2.0_** A button at the start of the Update Prices tab, named after the spreadsheet open on the Collection tab (e.g. "Update Template"), that updates that spreadsheet without browsing for it, then reloads it.
-- **_5.0.2.0_** The screenshots in the README and on the website showed the wrong tabs (the Update Prices one showed an empty Collection tab, and the Collection one showed Update Prices).
+- **_5.0.3.0_** Optional Price Override column: a price typed into it is used as the card's price and never replaced, for cards the price sources get wrong - graded cards, or fast-moving promos whose averages lag behind. It isn't scaled by condition, Price Source shows "Price Override", and it works on rows without a Cardmarket ID too. The template has the new column, after Card Price.
 
 
 #### Older Updates
 
 <details markdown="1">
 <summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
+
+**Version 5.0.2.0**
+
+- **_5.0.2.0_** A button at the start of the Update Prices tab, named after the spreadsheet open on the Collection tab (e.g. "Update Template"), that updates that spreadsheet without browsing for it, then reloads it.
+- **_5.0.2.0_** The screenshots in the README and on the website showed the wrong tabs (the Update Prices one showed an empty Collection tab, and the Collection one showed Update Prices).
 
 **Version 5.0.1.0**
 

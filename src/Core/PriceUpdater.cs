@@ -103,7 +103,7 @@ namespace PlutoPrice_Updater.Core
                 int priceCol = Col("price"), tsCol = Col("updated"), pidCol = Col("pid"), gameCol = Col("game"),
                     imgCol = Col("image"), setCol = Col("setcode"), setNameCol = Col("setname"), rarityCol = Col("rarity"),
                     nameCol = Col("name"), editionCol = Col("edition"), conditionCol = Col("condition"),
-                    tcgIdCol = Col("tcgid"), sourceCol = Col("source");
+                    tcgIdCol = Col("tcgid"), sourceCol = Col("source"), overrideCol = Col("override");
                 string Text(int r, int c) => c == -1 ? string.Empty : ws.GetText(r, c).Trim();
 
                 if (row == -1 || tsCol == -1)
@@ -256,10 +256,33 @@ namespace PlutoPrice_Updater.Core
                 int updatedCount = 0, fromTcg = 0, fromListings = 0, fromCardmarket = 0, idsWritten = 0;
                 var missing = new List<string>();
 
+                // A price typed into the Price Override column is used as-is (no condition scaling) and never
+                // replaced - for cards the price sources get wrong, like graded or fast-moving promos. Rows without
+                // a Cardmarket ID count too.
+                var overridden = new HashSet<int>();
+                if (overrideCol != -1)
+                {
+                    for (int r = row + 1; r <= last; r++)
+                    {
+                        if (CollectionReader.ParseMoney(Text(r, overrideCol)) is not { } manual || manual <= 0)
+                            continue;
+                        ws.SetNumber(r, priceCol, Math.Round(manual, 2));
+                        if (sourceCol != -1)
+                            ws.SetText(r, sourceCol, "Price Override");
+                        overridden.Add(r);
+                    }
+                    if (overridden.Count > 0)
+                        Log($"{overridden.Count} price(s) taken from the Price Override column.");
+                }
+                updatedCount += overridden.Count;
+
                 foreach (var (r, pid, game, _) in rows)
                 {
                     decimal value;
                     string source;
+
+                    if (overridden.Contains(r))
+                        continue;
 
                     if (tcgPrices.TryGetValue(r, out var tcg))
                     {
