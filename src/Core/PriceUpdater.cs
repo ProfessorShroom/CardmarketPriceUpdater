@@ -102,7 +102,7 @@ namespace PlutoPrice_Updater.Core
                 int row = header?.Row ?? -1;
                 int priceCol = Col("price"), tsCol = Col("updated"), pidCol = Col("pid"), gameCol = Col("game"),
                     imgCol = Col("image"), setCol = Col("setcode"), setNameCol = Col("setname"), rarityCol = Col("rarity"),
-                    nameCol = Col("name"), editionCol = Col("edition"), conditionCol = Col("condition"),
+                    nameCol = Col("name"), editionCol = Col("edition"), wantedCol = Col("wanted"), conditionCol = Col("condition"),
                     tcgIdCol = Col("tcgid"), sourceCol = Col("source"), overrideCol = Col("override");
                 string Text(int r, int c) => c == -1 ? string.Empty : ws.GetText(r, c).Trim();
 
@@ -164,7 +164,7 @@ namespace PlutoPrice_Updater.Core
 
                     int? manualTcgId = int.TryParse(Text(r, tcgIdCol), out int tid) && tid > 0 ? tid : null;
                     tcgRows.Add(new TcgRow(r, game, pid, Text(r, setNameCol), setCode, Text(r, rarityCol),
-                        Text(r, nameCol), edition, manualTcgId));
+                        Text(r, nameCol), edition, Text(r, wantedCol), manualTcgId));
                 }
 
                 if (conditionCol != -1)

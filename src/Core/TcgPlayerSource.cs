@@ -25,6 +25,7 @@ namespace PlutoPrice_Updater.Core
         string Rarity,
         string CardName,
         string Edition,
+        string EditionWanted,
         int? ManualProductId,
         decimal? CardmarketPrice = null);
 
@@ -224,7 +225,7 @@ namespace PlutoPrice_Updater.Core
                 if (!prices.TryGetValue(entry.ProductId, out var subTypes))
                     continue;
 
-                var pick = PickSubType(subTypes, row.Edition, row.Rarity);
+                var pick = PickSubType(subTypes, row.EditionWanted.Length > 0 ? row.EditionWanted : row.Edition, row.Rarity);
                 if (pick is { } p)
                     result[sheetRow] = new TcgPrice(entry.ProductId, p.SubType, p.Usd, p.LowestListing);
             }
@@ -235,7 +236,8 @@ namespace PlutoPrice_Updater.Core
         // ---------------------------------------------------------------- price selection
 
         // TCGplayer prices each printing separately (1st Edition / Unlimited / Limited, Normal / Holofoil /
-        // Reverse Holofoil, Normal / Foil). Pick the one that matches the sheet's Edition and Rarity.
+        // Reverse Holofoil, Normal / Foil). Pick the one that matches the sheet's Edition and Rarity. The edition
+        // is the row's Edition Wanted when it has one, otherwise its Edition Owned.
         // If the owned edition has no market price we return nothing, so the row falls back to Cardmarket
         // rather than being priced as a different edition.
         internal static (string SubType, decimal Usd, bool LowestListing)? PickSubType(

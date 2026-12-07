@@ -53,7 +53,7 @@ namespace PlutoPrice_Updater.Core
                     OwnText = ownCol == -1 ? card.OwnText : ownText,
                     BoughtFor = boughtCol == -1 ? card.BoughtFor : boughtFor,
                     Pulled = boughtCol == -1 ? card.Pulled : pulled,
-                    Status = CollectionReader.GetStatus(edition, string.Empty)
+                    Status = CollectionReader.GetStatus(edition, string.Empty, card.EditionWanted)
                 };
             });
         }

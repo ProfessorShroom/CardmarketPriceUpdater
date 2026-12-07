@@ -110,6 +110,8 @@ The value is what you put in Cardmarket ID.
 
 Condition is optional. If your sheet has a `Condition` column, each card's price is scaled down from the Near Mint price by its condition (see [Price sources and condition](#price-sources-and-condition)). Leave it blank for Near Mint. Graded cards (an Edition of PSA, BGS, CGC or SGC) are never discounted.
 
+Edition Wanted is optional too. The `Edition Owned` column says which copy of a card you have (✔, 1st Edition, Unlimited, PSA10, ✖ and so on); `Edition Wanted` says which edition the row is for: 1st Edition, LIMITED EDITION or Unlimited. When it's filled in, the card is priced as that edition whether you own it or not, so a collection can keep a 1st Edition and an Unlimited copy of the same card as two rows. An owned Unlimited copy normally counts as needing an upgrade; with Edition Wanted set to Unlimited it counts as owned. Leave it blank to price each card by its Edition Owned, as before. Sheets with a single `Edition` column still work.
+
 Price Override is optional too. Type a price into a card's `Price Override` cell and it's used as that card's price instead of the TCGplayer or Cardmarket one, every run, until you clear it. Use it for cards the price sources get wrong: graded cards (both sources only price ungraded copies), or rare promos whose averages lag behind what they actually sell for. Overrides aren't scaled by condition, and Price Source shows `Price Override`.
 
 TCGplayer ID and Price Source are optional too. With a `TCGplayer ID` column, the program fills in the TCGplayer product it matched each card to, so you can check it; if a match is wrong, type the right ID in (it's the number in the card's tcgplayer.com/product/... link) and it's used from then on. With a `Price Source` column, each row says where its price came from, including which TCGplayer printing was used - for example `TCGplayer (1st Edition)`, `TCGplayer (Reverse Holofoil)` or `Cardmarket`.
@@ -148,7 +150,7 @@ The app has a blue-to-purple gradient look; the **☾ Dark** button at the top r
 
 - **Status filters** - each card is put into one of three groups, using the same rules as the template's Edition column:
   - **Owned** - ✔, 1st Edition, PSA9, PSA10, etc.
-  - **Needs upgrade** - Unlimited, or PSA1 to PSA8
+  - **Needs upgrade** - Unlimited (unless Edition Wanted is Unlimited), or PSA1 to PSA8
   - **Not owned** - ✖ (or blank)
 
   Click a group to show or hide it, or use **Only upgrades** / **Only not owned** / **Show all**.
@@ -234,6 +236,18 @@ Run the executable from a terminal using these commands for headless use (same o
 
 #### Latest Update
 
+**Version 5.1.1.0**
+
+- **_5.1.1.0_** Optional Edition Wanted column, after Rarity, for collections that keep more than one edition of a card (a 1st Edition and an Unlimited copy as two rows). Each row is priced as the edition it names (1st Edition, LIMITED EDITION or Unlimited) whether you own it yet or not. Leave it blank to price the card by the edition you own, as before.
+- **_5.1.1.0_** The template's Edition column is now called Edition Owned, and the template has the new Edition Wanted column. Sheets with a plain Edition column still work.
+- **_5.1.1.0_** An owned Unlimited copy whose Edition Wanted is Unlimited counts as owned instead of needing an upgrade, on the Collection tab and in the template's row colours and Upgrades Remaining count.
+
+
+#### Older Updates
+
+<details markdown="1">
+<summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
+
 **Version 5.1.0.1 / 5.1.0.0**
 
 - **_5.1.0.1_** The red/green status line along the top of each card on the Collection tab had square corners that poked out past the card's rounded outline. It now follows the outline.
@@ -241,12 +255,6 @@ Run the executable from a terminal using these commands for headless use (same o
 - **_5.1.0.0_** Dark mode button at the top right, to switch to a plain dark look (the gradient stays on the tab strip). The app remembers your choice.
 - **_5.1.0.0_** Card images come from TCGplayer when the card has a TCGplayer product: about three times the resolution of Cardmarket's, and special versions (Poké Ball and Master Ball patterns, Cosmos holos) get their own picture. Cards without one still get Cardmarket's image. Pictures already in a sheet are left as they are.
 - **_5.1.0.0_** Reverse holo rows (a rarity containing "Reverse") are priced as reverse holos: TCGplayer's Reverse Holofoil price, or Cardmarket's reverse holo price when TCGplayer has none, instead of the normal card's price.
-
-
-#### Older Updates
-
-<details markdown="1">
-<summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
 
 **Version 5.0.3.0**
 

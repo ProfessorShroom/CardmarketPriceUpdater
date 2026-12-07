@@ -35,7 +35,8 @@ namespace PlutoPrice_Updater.Core
         int? CardmarketId,
         CardStatus Status,
         byte[]? Image,
-        bool Pulled = false);
+        bool Pulled = false,
+        string EditionWanted = "");
 
     public sealed record CollectionData(
         string FilePath,
@@ -95,6 +96,7 @@ namespace PlutoPrice_Updater.Core
                     continue;
 
                 string edition = Get(r, "edition");
+                string wanted = Get(r, "wanted");
                 string own = Get(r, "own");
                 string game = Get(r, "game");
 
@@ -121,14 +123,17 @@ namespace PlutoPrice_Updater.Core
                     BoughtFor: ParseMoney(Get(r, "bought")),
                     Pulled: IsPulled(Get(r, "bought")),
                     CardmarketId: hasPid ? pid : null,
-                    Status: GetStatus(edition, own),
-                    Image: image));
+                    Status: GetStatus(edition, own, wanted),
+                    Image: image,
+                    EditionWanted: wanted));
             }
 
             return new CollectionData(path, sheetName, header.Currency, cards);
         }
 
-        public static CardStatus GetStatus(string edition, string own)
+        // edition is the Edition Owned cell. An owned Unlimited copy needs upgrading to 1st Edition, unless the
+        // row's Edition Wanted is Unlimited (a collection that keeps both editions of a card).
+        public static CardStatus GetStatus(string edition, string own, string wanted = "")
         {
             string e = edition.Trim();
             if (e.Length == 0)
@@ -138,7 +143,8 @@ namespace PlutoPrice_Updater.Core
                 return CardStatus.NotOwned;
 
             if (e.Equals("Unlimited", StringComparison.OrdinalIgnoreCase))
-                return CardStatus.NeedsUpgrade;
+                return wanted.Trim().Equals("Unlimited", StringComparison.OrdinalIgnoreCase)
+                    ? CardStatus.Owned : CardStatus.NeedsUpgrade;
 
             if (e.StartsWith("PSA", StringComparison.OrdinalIgnoreCase)
                 && int.TryParse(e[3..].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int grade)
@@ -228,6 +234,7 @@ namespace PlutoPrice_Updater.Core
                     else if (h.Contains("set name")) Set("setname", c);
                     else if (h.Contains("release")) Set("release", c);
                     else if (h.Contains("rarity")) Set("rarity", c);
+                    else if (h.Contains("edition") && h.Contains("want")) Set("wanted", c);
                     else if (h.Contains("edition")) Set("edition", c);
                     else if (h.StartsWith("own")) Set("own", c);
                     else if (h.Contains("bought")) Set("bought", c);
