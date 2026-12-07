@@ -4,9 +4,6 @@ using Avalonia.Media.Immutable;
 
 namespace PlutoPrice_Updater
 {
-    // The app's two looks. Light: the website's blue-to-purple gradient behind the whole window, with panels as
-    // see-through dark tints. Dark: plain dark greys, with the gradient only on the tab strip (like the website's
-    // dark mode). The windows' colours are DynamicResources, so switching updates them straight away.
     internal static class AppTheme
     {
         private static IBrush Gradient(string from, string to) => new ImmutableLinearGradientBrush(
@@ -14,7 +11,6 @@ namespace PlutoPrice_Updater
             startPoint: new RelativePoint(0, 0, RelativeUnit.Relative),
             endPoint: new RelativePoint(1, 1, RelativeUnit.Relative));
 
-        //                     key                 dark          light (gradient)
         private static readonly (string Key, string Dark, string Light)[] Colours =
         {
             ("PanelBg",         "#282828", "#4D000000"),

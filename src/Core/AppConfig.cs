@@ -20,7 +20,6 @@ namespace PlutoPrice_Updater.Core
         [JsonPropertyName("priceSource")]
         public PriceSource PriceSource { get; set; } = PriceSource.TCGplayer;
 
-        // % of the Near Mint price used for each condition in a sheet's Condition column.
         [JsonPropertyName("conditionPercentages")]
         public Dictionary<CardCondition, decimal> ConditionPercentages { get; set; } = CardConditions.DefaultPercentages();
 
@@ -30,7 +29,6 @@ namespace PlutoPrice_Updater.Core
         [JsonPropertyName("embedImages")]
         public bool EmbedImages { get; set; } = true;
 
-        // The app's look: false = the blue-to-purple gradient, true = dark mode.
         [JsonPropertyName("darkMode")]
         public bool DarkMode { get; set; } = false;
 
@@ -119,11 +117,8 @@ namespace PlutoPrice_Updater.Core
 
         private const string ConfigFolderName = "PlutoPriceUpdater";
 
-        // The app was called Cardmarket Price Updater until 5.0.
         private const string OldConfigFolderName = "CardmarketPriceUpdater";
 
-        // Copies (doesn't move) the old settings, image cache and TCGplayer matches, so an older
-        // version still installed alongside keeps working.
         private static void MigrateFromOldName(string oldDir, string newDir)
         {
             if (!Directory.Exists(oldDir))

@@ -20,10 +20,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # Use this version's "## <version>" section of CHANGELOG.md (or CHANGELOG-BETA.md) as the notes,
-      # or GitHub's generated notes if there isn't one. The other release
-      # workflows only attach files, so whichever runs first creates the release
-      # and this one sets (or overwrites) its notes either way.
       - name: Set release notes from CHANGELOG.md
         run: |
           VERSION="${TAG#v}"

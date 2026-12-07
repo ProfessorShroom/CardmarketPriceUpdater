@@ -13,13 +13,10 @@ dotnet publish src/Avalonia/PlutoPrice-Updater.App.csproj \
 echo "Building local flatpak..."
 cd packaging/flatpak
 
-# Clean cached build state
 rm -rf .flatpak-builder builddir repo local-temp-manifest.yml
 
-# Ensure temporary manifest is deleted on exit or failure
 trap 'rm -f local-temp-manifest.yml' EXIT
 
-# Create clean temporary manifest for local files
 cp io.github.professorshroom.PlutoPriceUpdater.yml local-temp-manifest.yml
 sed -i '/^modules:/,$d' local-temp-manifest.yml
 
@@ -44,10 +41,8 @@ modules:
         path: app-icon-256.png
 EOF
 
-# Build, install, and export to repo in one step
 flatpak-builder --user --install --force-clean --repo=repo builddir local-temp-manifest.yml
 
-# Bundle into single file
 flatpak build-bundle repo PlutoPriceUpdater.flatpak io.github.professorshroom.PlutoPriceUpdater
 
 echo "Running..."

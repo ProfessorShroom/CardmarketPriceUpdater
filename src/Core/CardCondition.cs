@@ -17,10 +17,6 @@ namespace PlutoPrice_Updater.Core
 
     public static class CardConditions
     {
-        // Percentage of the Near Mint price for each condition. Based on Cardex's medians across
-        // ~16,800 English Pokémon printings (LP 66 / MP 46 / HP 33 / DMG 26 for pre-2017 cards,
-        // 77 / 61 / 44 / 38 for 2017-19) and the usual guide/buylist ranges (LP 80-90, MP 60-75,
-        // HP 40-55, DMG 20-35). Editable in config.json.
         public static Dictionary<CardCondition, decimal> DefaultPercentages() => new()
         {
             [CardCondition.NM] = 100m,
@@ -30,9 +26,6 @@ namespace PlutoPrice_Updater.Core
             [CardCondition.DMG] = 30m,
         };
 
-        // Accepts TCGplayer's scale (NM / LP / MP / HP / DMG) and Cardmarket's (MT / NM / EX / GD / LP / PL / PO).
-        // A bare "LP" is read as TCGplayer's Lightly Played; Cardmarket's "Light Played" (written out) is a grade
-        // lower, so it's read as Moderately Played.
         public static CardCondition? Parse(string? text)
         {
             if (string.IsNullOrWhiteSpace(text))
@@ -51,7 +44,6 @@ namespace PlutoPrice_Updater.Core
             };
         }
 
-        // Graded slabs (PSA / BGS / CGC / SGC) are priced as raw Near Mint - a condition discount doesn't apply.
         public static bool IsGraded(string? edition)
         {
             string e = (edition ?? string.Empty).Trim();

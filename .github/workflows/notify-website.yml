@@ -1,9 +1,5 @@
 name: Notify Website of README Change
 
-# Tells professorshroom.com to re-sync this README and changelog, and redeploy.
-# Needs the WEBSITE_DISPATCH_TOKEN secret: a fine-grained PAT with
-# Contents: read & write on ProfessorShroom/professorshroom.com.
-
 on:
   push:
     branches: [main]

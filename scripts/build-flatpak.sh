@@ -16,7 +16,6 @@ flatpak install -y --user flathub org.flatpak.Builder
 
 cd packaging/flatpak
 
-# Clean cached layers so Flatpak rebuilds permissions properly
 rm -rf .flatpak-builder builddir repo
 
 flatpak uninstall -y --user io.github.professorshroom.PlutoPriceUpdater 2>/dev/null || true

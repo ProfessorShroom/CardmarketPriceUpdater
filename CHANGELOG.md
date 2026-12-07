@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.1.2.0
+
+### Added
+- Each card on the Collection tab has a small badge in the corner of its picture saying which version it is: 1st, Limited or Unlim (from Edition Wanted), and Rev Holo for reverse holos. Two rows for the same card are easy to tell apart.
+- The Collection tab's search and card tooltips include Edition Wanted.
+
 ## 5.1.1.0
 
 ### Added

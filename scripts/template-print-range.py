@@ -1,12 +1,4 @@
 #!/usr/bin/env python3
-"""Copy Template.ods with its first sheet set to print on one landscape page.
-
-The print range covers only cells with visible text or a picture, so empty
-formula cells further down don't shrink the render. Used to make the
-spreadsheet screenshot with LibreOffice's PNG export.
-
-Usage: template-print-range.py Template.ods out.ods
-"""
 
 import re
 import sys
@@ -58,7 +50,7 @@ def fit_page_layout(match):
 
 def main():
     if len(sys.argv) != 3:
-        sys.exit(__doc__)
+        sys.exit("Usage: template-print-range.py Template.ods out.ods")
     source, destination = sys.argv[1], sys.argv[2]
 
     with zipfile.ZipFile(source) as zin, zipfile.ZipFile(destination, "w") as zout:

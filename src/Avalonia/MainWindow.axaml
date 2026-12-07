@@ -12,7 +12,6 @@
     <Style Selector="TabControl /template/ ItemsPresenter#PART_ItemsPresenter">
       <Setter Property="Margin" Value="8,0,0,0" />
     </Style>
-    <!-- Tab strip on the gradient: white text, a white underline for the open tab. -->
     <Style Selector="TabItem /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Foreground" Value="#CCFFFFFF" />
     </Style>
@@ -91,7 +90,6 @@
       <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
 
-    <!-- After Button.flat, so these win: see-through buttons on the gradient tab strip. -->
     <Style Selector="Button.flat.onbar">
       <Setter Property="Background" Value="#33FFFFFF" />
     </Style>
@@ -120,7 +118,6 @@
     </Border>
 
     <Grid>
-      <!-- In light mode the window's gradient shows through; in dark mode only this strip has it. -->
       <Border Height="46" VerticalAlignment="Top" Background="{DynamicResource TabBarBg}" />
       <TabControl x:Name="Tabs" Padding="0" Margin="0">
         <TabItem Header="Collection">

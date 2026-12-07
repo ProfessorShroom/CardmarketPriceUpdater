@@ -66,6 +66,9 @@ namespace PlutoPrice_Updater
                 _ => "Owned"
             };
 
+            VersionText = Join(" · ", ShortEdition(card.EditionWanted),
+                card.Rarity.Contains("Reverse", StringComparison.OrdinalIgnoreCase) ? "Rev Holo" : "");
+
             string grade = card.Edition.Replace(" ", "").ToUpperInvariant();
             bool psa10 = card.Status == CardStatus.Owned && grade == "PSA10";
             bool psa9 = card.Status == CardStatus.Owned && grade == "PSA9";
@@ -92,6 +95,7 @@ namespace PlutoPrice_Updater
                 Join(" · ", card.Name, card.SetCode),
                 card.SetName,
                 Join(" · ", card.Rarity, card.Game),
+                card.EditionWanted.Length > 0 ? $"Edition wanted: {card.EditionWanted}" : "",
                 card.ReleaseDate.Length > 0 ? $"Released {card.ReleaseDate}" : "",
                 $"{statusText}{(card.Edition.Length > 0 && card.Status != CardStatus.NotOwned ? $" ({card.Edition})" : "")}",
                 card.PriceUpdated.Length > 0 ? $"Price updated {card.PriceUpdated}" : "",
@@ -113,7 +117,7 @@ namespace PlutoPrice_Updater
             }
 
             SearchText = string.Join(' ', card.Name, card.SetName, card.SetCode, card.Rarity, card.Pulled ? "pulled" : "",
-                card.Game, card.Edition, card.CardmarketId?.ToString() ?? "").ToLowerInvariant();
+                card.Game, card.Edition, card.EditionWanted, card.CardmarketId?.ToString() ?? "").ToLowerInvariant();
         }
 
         public CardEntry Card { get; }
@@ -124,6 +128,8 @@ namespace PlutoPrice_Updater
         public string BoughtText { get; }
         public bool HasBought => BoughtText.Length > 0;
         public string EditionText { get; }
+        public string VersionText { get; }
+        public bool HasVersion => VersionText.Length > 0;
         public IBrush StatusBrush { get; }
         public IBrush BadgeForeground { get; }
         public IBrush BadgeBorder { get; }
@@ -137,6 +143,16 @@ namespace PlutoPrice_Updater
             string n = value.ToString("#,0.00", CultureInfo.InvariantCulture);
             if (currency.Length == 0) return n;
             return currency.Length == 1 ? currency + n : $"{n} {currency}";
+        }
+
+        private static string ShortEdition(string edition)
+        {
+            string e = edition.Trim();
+            if (e.Length == 0 || e == "✔" || CollectionReader.IsCross(e)) return string.Empty;
+            if (e.StartsWith("1st", StringComparison.OrdinalIgnoreCase)) return "1st";
+            if (e.Equals("Unlimited", StringComparison.OrdinalIgnoreCase)) return "Unlim";
+            if (e.StartsWith("Limited", StringComparison.OrdinalIgnoreCase)) return "Limited";
+            return e;
         }
 
         private static string FirstNonEmpty(params string[] values) =>

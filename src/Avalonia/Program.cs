@@ -129,7 +129,6 @@ namespace PlutoPrice_Updater
                 if (arg == "/f" && i + 1 < args.Length) file = args[i + 1];
                 if (arg == "/d")
                 {
-                    // On Linux/macOS an absolute path starts with "/" just like a flag, so an existing folder wins.
                     dir = (i + 1 < args.Length && (Directory.Exists(args[i + 1]) || !args[i + 1].StartsWith("/")))
                         ? args[i + 1]
                         : AppContext.BaseDirectory;

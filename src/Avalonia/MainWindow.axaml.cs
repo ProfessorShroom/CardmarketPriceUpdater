@@ -54,7 +54,6 @@ namespace PlutoPrice_Updater
                 _config.DarkMode = dark;
             };
 
-            // ---------------- PRICE SOURCE DROPDOWN ----------------
             var sources = new List<PriceSourceItem>
             {
                 new(PriceSource.TCGplayer, "TCGplayer (Cardmarket backup)"),
@@ -63,7 +62,6 @@ namespace PlutoPrice_Updater
             PriceSourceCombo.ItemsSource = sources;
             PriceSourceCombo.SelectedItem = sources.FirstOrDefault(i => i.Value == _config.PriceSource) ?? sources[0];
 
-            // ---------------- PRICE TYPE DROPDOWN ----------------
             var items = new List<PriceTypeItem>
             {
                 new(PriceType.trend, "Trend"),
@@ -73,7 +71,6 @@ namespace PlutoPrice_Updater
             PriceTypeCombo.ItemsSource = items;
             PriceTypeCombo.SelectedItem = items.FirstOrDefault(i => i.Value == _config.PriceType) ?? items[2];
 
-            // ---------------- DEFAULT GAME DROPDOWN ----------------
             var games = new List<GameItem>
             {
                 new(GameType.YuGiOh, GameType.YuGiOh.DisplayName()),
@@ -90,7 +87,6 @@ namespace PlutoPrice_Updater
             CurrencyEur.IsCheckedChanged += (_, __) => OnCurrencyToggled(CurrencyEur, CurrencyMode.EUR);
             CurrencyUsd.IsCheckedChanged += (_, __) => OnCurrencyToggled(CurrencyUsd, CurrencyMode.USD);
 
-            // ---------------- VERSION LABEL ----------------
             var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(4) ?? "0.0.0.0";
             VersionLink.Content = $"Version {version}";
             VersionLink.Click += (_, __) => OpenUrl(_updateDownloadUrl ?? "https://professorshroom.com/projects/PlutoPrice_Updater/#changelog");
@@ -104,7 +100,6 @@ namespace PlutoPrice_Updater
             Collection.RecentFilesChanged += ShowUpdateRecent;
             ShowUpdateRecent(Collection.RecentFiles);
 
-            // ---------------- CLOSE BUTTON ----------------
             CloseButton.Click += (_, __) => Close();
 
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
@@ -162,7 +157,6 @@ namespace PlutoPrice_Updater
             _suppressCurrencyEvents = false;
         }
 
-        // ---------------- LOGGING ----------------
         private void AppendLog(string msg)
         {
             string line = $"[{DateTime.Now:HH:mm:ss}] {msg}";
@@ -173,7 +167,6 @@ namespace PlutoPrice_Updater
             });
         }
 
-        // ---------------- START BUTTON ----------------
         private async void StartButton_Click(object? sender, RoutedEventArgs e)
         {
             var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
@@ -208,11 +201,9 @@ namespace PlutoPrice_Updater
             UpdateRecentButton.Flyout = files.Count > 0 ? menu : null;
             UpdateRecentButton.IsEnabled = files.Count > 0 && StartButton.IsEnabled;
 
-            // The Collection tab adds a file to the recent list whenever it opens one, so this also follows it.
             ShowUpdateCurrent();
         }
 
-        // "Update <file>" for the spreadsheet open on the Collection tab.
         private void ShowUpdateCurrent()
         {
             string? path = Collection.CurrentPath;

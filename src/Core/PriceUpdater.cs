@@ -171,8 +171,6 @@ namespace PlutoPrice_Updater.Core
                     Log("Condition column found - prices are scaled by condition (" +
                         string.Join(", ", Enum.GetValues<CardCondition>().Select(c => $"{c} {CardConditions.Multiplier(c, _conditionPercentages) * 100:0.#}%")) + ").");
 
-                // Cardmarket keeps one product for a card and its reverse holo, with the reverse holo's prices
-                // in the "-holo" fields.
                 var maps = new Dictionary<GameType, Dictionary<int, decimal>>();
                 var holoMaps = new Dictionary<GameType, Dictionary<int, decimal>>();
                 foreach (var game in rows.Select(x => x.Game).Distinct())
@@ -238,7 +236,6 @@ namespace PlutoPrice_Updater.Core
                         break;
                 }
 
-                // TCGplayer prices are in US dollars: USD -> target = (EUR -> target) / (EUR -> USD).
                 decimal usdToTarget = targetSymbol == "USD" ? 1m : (convert ? fx : 1m) / usdPerEur;
 
                 var tcgPrices = new Dictionary<int, TcgPrice>();
@@ -248,7 +245,6 @@ namespace PlutoPrice_Updater.Core
                     Log("Getting TCGplayer prices (tcgcsv.com)...");
                     try
                     {
-                        // Cardmarket's price helps tell apart versions TCGplayer names differently (V.1 / V.2).
                         var withPrices = tcgRows
                             .Select(t => t with { CardmarketPrice = TryCardmarket(t.Game, t.CardmarketId, t.Rarity, out var eur) ? eur : null })
                             .ToList();
@@ -264,9 +260,6 @@ namespace PlutoPrice_Updater.Core
                 int updatedCount = 0, fromTcg = 0, fromListings = 0, fromCardmarket = 0, idsWritten = 0;
                 var missing = new List<string>();
 
-                // A price typed into the Price Override column is used as-is (no condition scaling) and never
-                // replaced - for cards the price sources get wrong, like graded or fast-moving promos. Rows without
-                // a Cardmarket ID count too.
                 var overridden = new HashSet<int>();
                 if (overrideCol != -1)
                 {
@@ -320,7 +313,6 @@ namespace PlutoPrice_Updater.Core
                     updatedCount++;
                 }
 
-                // Fill in TCGplayer IDs we matched, so they can be checked and corrected by hand.
                 if (tcgIdCol != -1)
                 {
                     foreach (var (r, productId) in tcgProductIds)
@@ -359,7 +351,6 @@ namespace PlutoPrice_Updater.Core
 
                         try
                         {
-                            // The TCGplayer product this run matched, or the one already in the sheet's TCGplayer ID column.
                             int? tcgId = tcgProductIds.TryGetValue(r, out int matched) ? matched
                                 : int.TryParse(Text(r, tcgIdCol), out int typed) && typed > 0 ? typed : null;
 

@@ -210,6 +210,12 @@
                                IsVisible="{Binding HasImage}" />
                         <TextBlock Text="No image" Classes="muted" IsVisible="{Binding !HasImage}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Border IsVisible="{Binding HasVersion}" Background="#D9202020" CornerRadius="8"
+                                Padding="7,2" Margin="6" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                BorderBrush="#40FFFFFF" BorderThickness="1" MaxWidth="150">
+                          <TextBlock Text="{Binding VersionText}" Foreground="White" FontSize="11"
+                                     FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        </Border>
                       </Panel>
                     </Border>
 

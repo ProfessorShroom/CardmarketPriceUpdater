@@ -1,14 +1,12 @@
 #!/bin/bash
 
 APP_ID="io.github.professorshroom.PlutoPriceUpdater"
-# The Flatpak's ID before the rename; an install under it is swapped for the new one
 OLD_APP_ID="io.github.professorshroom.CardmarketPriceUpdater"
 REPO="ProfessorShroom/PlutoPriceUpdater"
 INSTALL_DIR="$HOME/.local/share/PlutoPriceUpdater"
 VERSION_FILE="$INSTALL_DIR/flatpak-version.txt"
 OLD_INSTALL_DIR="$HOME/.local/share/CardmarketPriceUpdater"
 
-# Fetch the latest release tag from GitHub API (-L follows GitHub's redirects)
 LATEST_TAG=$(curl -fsL "https://api.github.com/repos/$REPO/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
 
 if [ -z "$LATEST_TAG" ]; then
@@ -16,7 +14,6 @@ if [ -z "$LATEST_TAG" ]; then
   exit 1
 fi
 
-# Read local version or set to none
 LOCAL_VERSION=$(cat "$VERSION_FILE" 2>/dev/null || echo "none")
 
 if [ "$LATEST_TAG" = "$LOCAL_VERSION" ] && flatpak info --user "$APP_ID" >/dev/null 2>&1; then
@@ -27,7 +24,6 @@ fi
 echo "Updating PlutoPrice Updater to version $LATEST_TAG..."
 mkdir -p "$INSTALL_DIR"
 
-# Download to a temporary directory, cleaned up on exit
 TMP_DIR=$(mktemp -d)
 trap 'rm -rf "$TMP_DIR"' EXIT
 
@@ -40,10 +36,7 @@ OUTPUT=$(flatpak install --user --assumeyes --or-update "$TMP_DIR/PlutoPriceUpda
 STATUS=$?
 echo "$OUTPUT"
 
-# Treat "already installed" as success (e.g. first run before a version file exists)
 if [ $STATUS -eq 0 ] || echo "$OUTPUT" | grep -q "is already installed"; then
-  # Move settings, the image cache and TCGplayer matches across from the old ID, then remove
-  # the old app. Its data is left in ~/.var/app in case anything needs to be recovered.
   OLD_DATA="$HOME/.var/app/$OLD_APP_ID"
   NEW_DATA="$HOME/.var/app/$APP_ID"
   if [ -d "$OLD_DATA" ] && [ ! -e "$NEW_DATA/config" ]; then

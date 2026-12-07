@@ -131,8 +131,6 @@ namespace PlutoPrice_Updater.Core
             return new CollectionData(path, sheetName, header.Currency, cards);
         }
 
-        // edition is the Edition Owned cell. An owned Unlimited copy needs upgrading to 1st Edition, unless the
-        // row's Edition Wanted is Unlimited (a collection that keeps both editions of a card).
         public static CardStatus GetStatus(string edition, string own, string wanted = "")
         {
             string e = edition.Trim();
@@ -159,7 +157,7 @@ namespace PlutoPrice_Updater.Core
         public static bool IsPulled(string text) =>
             text.Trim().Equals(PulledText, StringComparison.OrdinalIgnoreCase);
 
-        internal static bool IsCross(string s) =>
+        public static bool IsCross(string s) =>
             s is "✖" or "✗" or "✘" or "x" or "X" or "×" or "❌"
             || s.Equals("no", StringComparison.OrdinalIgnoreCase);
 

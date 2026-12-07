@@ -35,9 +35,6 @@ jobs:
       - name: Upload to the release
         uses: softprops/action-gh-release@v3
         with:
-          # github.ref_name is the pushed tag, e.g. v2.0.3.0 - this attaches
-          # to the release for that tag, creating it if it doesn't exist yet
-          # (so it doesn't matter whether this job or another one runs first).
           tag_name: ${{ github.ref_name }}
           name: "PlutoPrice Updater ${{ github.ref_name }}${{ contains(github.ref_name, 'b') && ' Beta' || '' }}"
           prerelease: ${{ contains(github.ref_name, 'b') }}

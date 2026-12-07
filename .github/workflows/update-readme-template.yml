@@ -1,9 +1,5 @@
 name: Update README Template Table
 
-# Copies Template.ods into the "Example Spreadsheet" table in README.md
-# (between the <!-- template-table:start/end --> markers) whenever it's pushed,
-# with the card pictures copied to images/template/.
-
 on:
   push:
     branches: [main]
@@ -34,9 +30,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libreoffice-calc libreoffice-draw fonts-ubuntu fonts-noto-color-emoji imagemagick
 
-      # LibreOffice opens the sheet, recalculates every formula (the price
-      # updater writes new prices but doesn't recalculate totals), and saves the
-      # cells as they're shown, so prices keep their £ and dates their format.
       - name: Export Template.ods to CSV
         run: |
           PROFILE="$RUNNER_TEMP/lo-profile"
@@ -92,8 +85,6 @@ jobs:
           done
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
-      # Pushes made with GITHUB_TOKEN don't trigger other workflows, so
-      # notify-website.yml won't run for this commit. Tell the website directly.
       - name: Notify website
         if: steps.commit.outputs.changed == 'true'
         env:

@@ -27,7 +27,3 @@ jobs:
       - name: Build
         run: dotnet build PlutoPrice-Updater.slnx --no-restore --configuration Release
 
-      # No test project exists yet. Once you add one (e.g. src/Core.Tests),
-      # add it to the .slnx and uncomment the step below so it runs in CI too.
-      # - name: Test
-      #   run: dotnet test PlutoPrice-Updater.slnx --no-build --configuration Release --verbosity normal

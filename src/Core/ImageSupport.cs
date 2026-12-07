@@ -173,9 +173,6 @@ namespace PlutoPrice_Updater.Core
             _ => 5
         };
 
-        // TCGplayer's picture when the card has a TCGplayer product: about three times the resolution of
-        // Cardmarket's, and special versions (Poké Ball pattern, Cosmos holo...) have their own. Otherwise, or if
-        // TCGplayer has no picture, Cardmarket's.
         public async Task<byte[]?> GetAsync(GameType game, int productId, string setCode, int? tcgProductId)
         {
             LastFromTcgPlayer = false;
@@ -187,7 +184,6 @@ namespace PlutoPrice_Updater.Core
             return await GetAsync(game, productId, setCode);
         }
 
-        // Whether the last GetAsync with a TCGplayer ID got TCGplayer's picture (for the run summary).
         public bool LastFromTcgPlayer { get; private set; }
 
         private const string TcgImageUrl = "https://tcgplayer-cdn.tcgplayer.com/product/{0}_in_600x600.jpg";

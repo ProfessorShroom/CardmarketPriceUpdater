@@ -36,7 +36,6 @@ namespace PlutoPrice_Updater.Tools.Screenshot
             var collection = window.FindControl<CollectionView>("Collection")
                 ?? throw new InvalidOperationException("Collection view not found.");
 
-            // Pick tabs by name, not position, so reordering the tabs doesn't swap the screenshots.
             SelectTab(tabs, "Update Prices");
             Pump();
             Capture(window, pricesOutput);
