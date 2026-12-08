@@ -36,9 +36,22 @@ Each card is identified by its Cardmarket ID, which you add yourself (see [Usage
 
 ### Platforms
 
-- **Windows** - Self-contained exe
+- **Windows** - Installer with one-click updates, or a portable exe
 - **Ubuntu / Fedora** - via Flatpak
 - **Headless / any Linux x86_64** - self-contained CLI binary (no Flatpak, GUI runtime, or display required)
+
+### Installation & Updating (Windows)
+
+From the [latest release](https://github.com/ProfessorShroom/PlutoPriceUpdater/releases/latest), download either:
+
+- **`PlutoPriceUpdater-Setup.exe` (recommended).** Installs PlutoPrice Updater for your user only, so no admin rights are needed. It adds a Start Menu shortcut, an optional desktop icon and an uninstaller in Apps & Features. When a new version is out, the version link at the bottom of the app says so. Click it and the app downloads the update, installs it and reopens. It doesn't matter how many versions behind you are: you go straight to the newest one.
+- **`PlutoPriceUpdater.exe` (portable).** A single exe that runs from anywhere with nothing installed. When a new version is out, the version link opens the download, and you replace the old exe with the new one.
+
+Your settings are kept in `%AppData%\PlutoPriceUpdater`, so updating, switching between the installer and the portable exe, or uninstalling never loses them.
+
+Windows may show "Windows protected your PC" the first time you run either download, because the exe isn't code-signed. Click **More info**, then **Run anyway**.
+
+You'll also find `Template.ods` and `Template.xlsx` in each release (see [Usage](#usage)).
 
 ### Installation & Updating (Linux via Flatpak)
 
@@ -236,16 +249,25 @@ Run the executable from a terminal using these commands for headless use (same o
 
 #### Latest Update
 
-**Version 5.1.2.0**
+**Version 5.2.0.0**
 
-- **_5.1.2.0_** Each card on the Collection tab has a small badge in the corner of its picture saying which version it is: 1st, Limited or Unlim (from Edition Wanted), and Rev Holo for reverse holos. Two rows for the same card are easy to tell apart.
-- **_5.1.2.0_** The Collection tab's search and card tooltips include Edition Wanted.
+- **_5.2.0.0_** Windows installer, PlutoPriceUpdater-Setup.exe, in each release. It installs for your user only, so no admin rights are needed, and adds a Start Menu shortcut, an optional desktop icon and an uninstaller in Apps & Features.
+- **_5.2.0.0_** One-click updates when installed: when a new version is out, click the version link at the bottom of the app and it downloads the update, installs it and reopens. However many versions behind you are, it goes straight to the newest.
+- **_5.2.0.0_** Template.ods and Template.xlsx are attached to each release.
+- **_5.2.0.0_** Betas: test versions such as 5.2.0.0b4 are released as prereleases on GitHub. If you install one, it's offered newer betas and the full release as updates, and once you're on the full release you're only offered full releases again. A full release is never offered a beta. Beta notes are in CHANGELOG-BETA.md.
+- **_5.2.0.0_** The portable PlutoPriceUpdater.exe is still in each release. Its version link opens the download for the new exe as before.
+- **_5.2.0.0_** On versions from before the installer, the version link's download is now the installer.
 
 
 #### Older Updates
 
 <details markdown="1">
 <summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
+
+**Version 5.1.2.0**
+
+- **_5.1.2.0_** Each card on the Collection tab has a small badge in the corner of its picture saying which version it is: 1st, Limited or Unlim (from Edition Wanted), and Rev Holo for reverse holos. Two rows for the same card are easy to tell apart.
+- **_5.1.2.0_** The Collection tab's search and card tooltips include Edition Wanted.
 
 **Version 5.1.1.0**
 

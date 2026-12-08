@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.2.0.0
+
+### Added
+- Windows installer, PlutoPriceUpdater-Setup.exe, in each release. It installs for your user only, so no admin rights are needed, and adds a Start Menu shortcut, an optional desktop icon and an uninstaller in Apps & Features.
+- One-click updates when installed: when a new version is out, click the version link at the bottom of the app and it downloads the update, installs it and reopens. However many versions behind you are, it goes straight to the newest.
+- Template.ods and Template.xlsx are attached to each release.
+- Betas: test versions such as 5.2.0.0b4 are released as prereleases on GitHub. If you install one, it's offered newer betas and the full release as updates, and once you're on the full release you're only offered full releases again. A full release is never offered a beta. Beta notes are in CHANGELOG-BETA.md.
+
+### Changed
+- The portable PlutoPriceUpdater.exe is still in each release. Its version link opens the download for the new exe as before.
+- On versions from before the installer, the version link's download is now the installer.
+
 ## 5.1.2.0
 
 ### Added
