@@ -127,13 +127,9 @@ namespace PlutoPrice_Updater
 
         private async Task CheckForUpdateAsync()
         {
-            var assembly = Assembly.GetExecutingAssembly();
-            var current = assembly.GetName().Version ?? new Version(0, 0, 0, 0);
-            string informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
-            bool isBeta = Regex.IsMatch(informational.Split('+')[0], @"b\d+$");
-            var update = await UpdateChecker.CheckAsync(
-                "https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/refs/heads/main/update.xml",
-                current, isBeta);
+            var current = Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0, 0);
+            int? beta = UpdateChecker.TryParse(DisplayVersion, out _, out var b) ? b : null;
+            var update = await UpdateChecker.CheckAsync(current, beta);
 
             if (update is null) return;
 
@@ -142,13 +138,13 @@ namespace PlutoPrice_Updater
                 _update = update;
                 if (UpdateInstaller.IsInstalled)
                 {
-                    AppendLog($"Update available: v{update.Version} - click the version link at the bottom to install it.");
-                    VersionLink.Content = $"Version {DisplayVersion}  (v{update.Version} available - click to update)";
+                    AppendLog($"Update available: v{update.Label} - click the version link at the bottom to install it.");
+                    VersionLink.Content = $"Version {DisplayVersion}  (v{update.Label} available - click to update)";
                 }
                 else
                 {
-                    AppendLog($"Update available: v{update.Version} - {update.PortableUrl}");
-                    VersionLink.Content = $"Version {DisplayVersion}  (v{update.Version} available - click to download)";
+                    AppendLog($"Update available: v{update.Label} - {update.PortableUrl}");
+                    VersionLink.Content = $"Version {DisplayVersion}  (v{update.Label} available - click to download)";
                 }
             });
         }
@@ -178,7 +174,7 @@ namespace PlutoPrice_Updater
 
             _installingUpdate = true;
             StartButton.IsEnabled = UpdateRecentButton.IsEnabled = UpdateCurrentButton.IsEnabled = false;
-            VersionLink.Content = $"Downloading v{_update.Version}...";
+            VersionLink.Content = $"Downloading v{_update.Label}...";
             try
             {
                 await UpdateInstaller.DownloadAndRunAsync(_update, AppendLog);
@@ -188,7 +184,7 @@ namespace PlutoPrice_Updater
             {
                 AppendLog("Couldn't install the update: " + ex.Message);
                 AppendLog($"You can download it yourself from {_update.DownloadUrl}");
-                VersionLink.Content = $"v{_update.Version} available - click to try the update again";
+                VersionLink.Content = $"v{_update.Label} available - click to try the update again";
                 _installingUpdate = false;
                 StartButton.IsEnabled = true;
                 UpdateRecentButton.IsEnabled = Collection.RecentFiles.Count > 0;

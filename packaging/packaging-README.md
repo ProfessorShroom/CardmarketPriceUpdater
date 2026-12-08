@@ -23,6 +23,8 @@ It installs per-user into `%LocalAppData%\Programs\PlutoPrice Updater` (no admin
 
 `update.xml`'s `<url>` points at the installer and `<portableUrl>` at the portable exe. `scripts/update_xml.py` sets both, so they only change once a release has the files. An installed copy (one with `unins000.exe` beside it) downloads the setup and runs it with `/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RELAUNCH=1`. That closes the app, installs over it and reopens it. A portable copy opens `<portableUrl>` instead. Versions from before the installer only read `<url>`, so their download link moves them onto the installer.
 
+Betas have their own file, `update-beta.xml`, with the full beta version (`5.2.0.0b3`) and links to that beta's own tag, because `releases/latest` never points at a prerelease. A full release only reads `update.xml`, so it's never offered a beta. A beta reads both and offers whichever is newer, and a full release counts as newer than any beta of the same version (`5.2.0.0b3` < `5.2.0.0`). So betas update to the next beta or to the full release, and leave the beta channel once they're on a full release. `scripts/update_xml.py` sets whichever file the tag is for, creating `update-beta.xml` on the first beta. 5.2.0.0b1 and b2 came before this and only read `update.xml`, so they only update to full releases.
+
 Update checking no longer uses AutoUpdater.NET.Official - that package depends
 on System.Windows.Forms, which forces the whole project onto the
 `net10.0-windows` target framework and makes a Linux build impossible.

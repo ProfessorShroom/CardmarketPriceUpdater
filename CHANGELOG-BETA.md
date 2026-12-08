@@ -2,6 +2,17 @@
 
 Release notes for beta versions. Full releases are in [CHANGELOG.md](CHANGELOG.md).
 
+## 5.2.0.0b3
+
+### Added
+- Betas are offered the next beta as an update, as well as the full release. A full release is never offered a beta, and a beta that updates to the full release stops getting betas.
+
+### Changed
+- Update messages show the beta number of the new version (v5.2.0.0b4 available).
+
+### Note
+- 5.2.0.0b1 and 5.2.0.0b2 aren't offered betas, only the full release. To get 5.2.0.0b3 on them, download it from its release.
+
 ## 5.2.0.0b2
 
 ### Fixed

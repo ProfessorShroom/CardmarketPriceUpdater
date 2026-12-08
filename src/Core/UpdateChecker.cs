@@ -1,5 +1,6 @@
 using System;
 using System.Net.Http;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 
@@ -8,11 +9,56 @@ using System.Xml.Linq;
 
 namespace PlutoPrice_Updater.Core
 {
-    public record UpdateInfo(Version Version, string DownloadUrl, string PortableUrl, string ChangelogUrl, bool Mandatory);
+    // Beta is the beta number (3 for 5.2.0.0b3), or null for a full release.
+    public record UpdateInfo(Version Version, int? Beta, string DownloadUrl, string PortableUrl, string ChangelogUrl, bool Mandatory)
+    {
+        public string Label => Version.ToString(4) + (Beta is { } b ? $"b{b}" : "");
+
+        public bool IsNewerThan(Version version, int? beta) => UpdateChecker.Compare(Version, Beta, version, beta) > 0;
+    }
 
     public static class UpdateChecker
     {
-        public static async Task<UpdateInfo?> CheckAsync(string updateXmlUrl, Version currentVersion, bool currentIsBeta = false)
+        public const string ReleaseUrl = "https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/refs/heads/main/update.xml";
+        public const string BetaUrl = "https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/refs/heads/main/update-beta.xml";
+
+        private static readonly Regex VersionPattern = new(@"^(\d+\.\d+\.\d+\.\d+)(?:b(\d+))?$");
+
+        // "5.2.0.0b3" -> (5.2.0.0, 3), "5.2.0.0" -> (5.2.0.0, null).
+        public static bool TryParse(string? text, out Version version, out int? beta)
+        {
+            version = new Version(0, 0, 0, 0);
+            beta = null;
+            var match = VersionPattern.Match(text?.Split('+')[0].Trim() ?? "");
+            if (!match.Success || !Version.TryParse(match.Groups[1].Value, out var parsed)) return false;
+            version = parsed;
+            if (match.Groups[2].Success) beta = int.Parse(match.Groups[2].Value);
+            return true;
+        }
+
+        // A full release is newer than any beta of the same version: 5.2.0.0b1 < 5.2.0.0b2 < 5.2.0.0.
+        public static int Compare(Version a, int? aBeta, Version b, int? bBeta)
+        {
+            int byVersion = a.CompareTo(b);
+            if (byVersion != 0) return byVersion;
+            return (aBeta ?? int.MaxValue).CompareTo(bBeta ?? int.MaxValue);
+        }
+
+        // A full release only looks at update.xml. A beta also looks at update-beta.xml and gets whichever is newer.
+        public static async Task<UpdateInfo?> CheckAsync(Version currentVersion, int? currentBeta)
+        {
+            var release = CheckAsync(ReleaseUrl, currentVersion, currentBeta);
+            if (currentBeta is null) return await release;
+
+            var beta = CheckAsync(BetaUrl, currentVersion, currentBeta);
+            var results = await Task.WhenAll(release, beta);
+            var (r, b) = (results[0], results[1]);
+            if (r is null) return b;
+            if (b is null) return r;
+            return b.IsNewerThan(r.Version, r.Beta) ? b : r;
+        }
+
+        public static async Task<UpdateInfo?> CheckAsync(string updateXmlUrl, Version currentVersion, int? currentBeta)
         {
             try
             {
@@ -32,11 +78,10 @@ namespace PlutoPrice_Updater.Core
                 bool mandatory = bool.TryParse(item.Element("mandatory")?.Value, out var m) && m;
 
                 if (versionText is null || url is null) return null;
-                if (!Version.TryParse(versionText, out var remoteVersion)) return null;
+                if (!TryParse(versionText, out var remoteVersion, out var remoteBeta)) return null;
 
-                if (remoteVersion < currentVersion || (remoteVersion == currentVersion && !currentIsBeta)) return null;
-
-                return new UpdateInfo(remoteVersion, url, string.IsNullOrWhiteSpace(portable) ? url : portable, changelog ?? string.Empty, mandatory);
+                var update = new UpdateInfo(remoteVersion, remoteBeta, url, string.IsNullOrWhiteSpace(portable) ? url : portable, changelog ?? string.Empty, mandatory);
+                return update.IsNewerThan(currentVersion, currentBeta) ? update : null;
             }
             catch
             {

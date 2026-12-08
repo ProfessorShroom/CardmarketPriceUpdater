@@ -22,7 +22,7 @@ namespace PlutoPrice_Updater.Core
 
         public static async Task DownloadAndRunAsync(UpdateInfo update, Action<string> log)
         {
-            string setup = Path.Combine(Path.GetTempPath(), $"PlutoPriceUpdater-Setup-{update.Version}.exe");
+            string setup = Path.Combine(Path.GetTempPath(), $"PlutoPriceUpdater-Setup-{update.Label}.exe");
             string partial = setup + ".download";
 
             using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) })

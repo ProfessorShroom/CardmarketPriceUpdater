@@ -2,46 +2,90 @@ import re
 import sys
 
 CSPROJ = "src/Avalonia/PlutoPrice-Updater.App.csproj"
-DOWNLOAD = "https://github.com/ProfessorShroom/PlutoPriceUpdater/releases/latest/download/"
-INSTALLER_URL = DOWNLOAD + "PlutoPriceUpdater-Setup.exe"
-PORTABLE_URL = DOWNLOAD + "PlutoPriceUpdater.exe"
+REPO = "https://github.com/ProfessorShroom/PlutoPriceUpdater"
+
+# Full releases go in update.xml, which every copy reads. Betas go in update-beta.xml, which only betas read.
+# A beta's links name its tag, because releases/latest never points at a prerelease.
+RELEASE_FILE = "update.xml"
+BETA_FILE = "update-beta.xml"
+
+BETA_TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
+<item>
+    <version>0.0.0.0b0</version>
+    <url></url>
+    <portableUrl></portableUrl>
+    <changelog>""" + REPO + """/blob/main/CHANGELOG-BETA.md</changelog>
+    <mandatory>false</mandatory>
+</item>
+"""
 
 
-def set_urls(xml):
-    xml = re.sub(r"<url>[^<]*</url>", f"<url>{INSTALLER_URL}</url>", xml)
+def download_base(version, beta):
+    if beta is None:
+        return REPO + "/releases/latest/download/"
+    return f"{REPO}/releases/download/v{version}/"
+
+
+def set_urls(xml, base):
+    installer = base + "PlutoPriceUpdater-Setup.exe"
+    portable = base + "PlutoPriceUpdater.exe"
+    xml = re.sub(r"<url>[^<]*</url>", f"<url>{installer}</url>", xml)
     if "<portableUrl>" in xml:
-        xml = re.sub(r"<portableUrl>[^<]*</portableUrl>", f"<portableUrl>{PORTABLE_URL}</portableUrl>", xml)
+        xml = re.sub(r"<portableUrl>[^<]*</portableUrl>", f"<portableUrl>{portable}</portableUrl>", xml)
     else:
-        xml = re.sub(r"(\s*)(<url>[^<]*</url>)", rf"\1\2\1<portableUrl>{PORTABLE_URL}</portableUrl>", xml, count=1)
+        xml = re.sub(r"(\s*)(<url>[^<]*</url>)", rf"\1\2\1<portableUrl>{portable}</portableUrl>", xml, count=1)
     return xml
 
 
-def numbers(version):
-    return tuple(int(part) for part in version.split("."))
+def parse(version):
+    """'5.2.0.0b3' -> ((5, 2, 0, 0), 3); '5.2.0.0' -> ((5, 2, 0, 0), None)."""
+    match = re.fullmatch(r"(\d+\.\d+\.\d+\.\d+)(?:b(\d+))?", version)
+    if not match:
+        return None
+    numbers = tuple(int(part) for part in match[1].split("."))
+    return numbers, int(match[2]) if match[2] else None
+
+
+def rank(parsed):
+    # A full release is newer than any beta of the same version.
+    numbers, beta = parsed
+    return numbers, float("inf") if beta is None else beta
 
 
 def main():
     version = sys.argv[1].removeprefix("v")
-    if not re.fullmatch(r"\d+\.\d+\.\d+\.\d+", version):
-        sys.exit(f"'{version}' isn't a full release version")
+    parsed = parse(version)
+    if not parsed:
+        sys.exit(f"'{version}' isn't a release or beta version")
+    numbers, beta = parsed
+    path = RELEASE_FILE if beta is None else BETA_FILE
 
-    with open("update.xml", encoding="utf-8", newline="") as file:
-        xml = file.read()
-    current = re.search(r"<version>([\d.]+)</version>", xml)
-    if not current:
-        sys.exit("update.xml doesn't have a version")
-    if numbers(version) <= numbers(current[1]):
-        print(f"update.xml is already at {current[1]}, leaving it alone")
+    try:
+        with open(path, encoding="utf-8", newline="") as file:
+            xml = file.read()
+    except FileNotFoundError:
+        if beta is None:
+            sys.exit(f"{path} is missing")
+        xml = BETA_TEMPLATE
+    current = re.search(r"<version>([^<]*)</version>", xml)
+    current_parsed = parse(current[1]) if current else None
+    if not current_parsed:
+        sys.exit(f"{path} doesn't have a version")
+    if rank(parsed) <= rank(current_parsed):
+        print(f"{path} is already at {current[1]}, leaving it alone")
         return
 
     with open(CSPROJ, encoding="utf-8-sig") as file:
-        built = re.search(r"<AssemblyVersion>([^<]*)</AssemblyVersion>", file.read())
-    if not built or built[1] != version:
-        sys.exit(f"The app was built as {built[1] if built else 'unknown'} but the tag is {version}, not updating update.xml")
+        csproj = file.read()
+    assembly = re.search(r"<AssemblyVersion>([^<]*)</AssemblyVersion>", csproj)
+    informational = re.search(r"<InformationalVersion>([^<]*)</InformationalVersion>", csproj)
+    built = informational[1] if informational else assembly[1] if assembly else None
+    if not assembly or parse(assembly[1]) != (numbers, None) or built != version:
+        sys.exit(f"The app was built as {built or 'unknown'} but the tag is {version}, not updating {path}")
 
-    with open("update.xml", "w", encoding="utf-8", newline="") as file:
-        file.write(set_urls(xml.replace(current[0], f"<version>{version}</version>")))
-    print(f"update.xml set to {version}")
+    with open(path, "w", encoding="utf-8", newline="") as file:
+        file.write(set_urls(xml.replace(current[0], f"<version>{version}</version>"), download_base(version, beta)))
+    print(f"{path} set to {version}")
 
 
 if __name__ == "__main__":
