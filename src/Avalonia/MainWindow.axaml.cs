@@ -89,8 +89,7 @@ namespace PlutoPrice_Updater
             CurrencyEur.IsCheckedChanged += (_, __) => OnCurrencyToggled(CurrencyEur, CurrencyMode.EUR);
             CurrencyUsd.IsCheckedChanged += (_, __) => OnCurrencyToggled(CurrencyUsd, CurrencyMode.USD);
 
-            var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(4) ?? "0.0.0.0";
-            VersionLink.Content = $"Version {version}";
+            VersionLink.Content = $"Version {DisplayVersion}";
             VersionLink.Click += async (_, __) => await VersionLink_Click();
 
             StartButton.Click += StartButton_Click;
@@ -113,6 +112,19 @@ namespace PlutoPrice_Updater
                 _ = Collection.LoadAsync(lastFile);
         }
 
+        // The informational version keeps a beta suffix ("5.2.0.0b1") that the numeric assembly version can't hold.
+        private static string DisplayVersion
+        {
+            get
+            {
+                var assembly = Assembly.GetExecutingAssembly();
+                string? informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0];
+                return string.IsNullOrWhiteSpace(informational)
+                    ? assembly.GetName().Version?.ToString(4) ?? "0.0.0.0"
+                    : informational;
+            }
+        }
+
         private async Task CheckForUpdateAsync()
         {
             var assembly = Assembly.GetExecutingAssembly();
@@ -131,12 +143,12 @@ namespace PlutoPrice_Updater
                 if (UpdateInstaller.IsInstalled)
                 {
                     AppendLog($"Update available: v{update.Version} - click the version link at the bottom to install it.");
-                    VersionLink.Content = $"Version {current.ToString(4)}  (v{update.Version} available - click to update)";
+                    VersionLink.Content = $"Version {DisplayVersion}  (v{update.Version} available - click to update)";
                 }
                 else
                 {
                     AppendLog($"Update available: v{update.Version} - {update.PortableUrl}");
-                    VersionLink.Content = $"Version {current.ToString(4)}  (v{update.Version} available - click to download)";
+                    VersionLink.Content = $"Version {DisplayVersion}  (v{update.Version} available - click to download)";
                 }
             });
         }

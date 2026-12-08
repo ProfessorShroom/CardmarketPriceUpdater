@@ -32,6 +32,17 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="5.2.0.0" date="2026-12-08">
+      <description>
+        <ul>
+          <li>Windows installer, PlutoPriceUpdater-Setup.exe, in each release. It installs for your user only, so no admin rights are needed, and adds a Start Menu shortcut, an optional desktop icon and an uninstaller in Apps &amp; Features.</li>
+          <li>One-click updates when installed: when a new version is out, click the version link at the bottom of the app and it downloads the update, installs it and reopens. However many versions behind you are, it goes straight to the newest.</li>
+          <li>Template.ods and Template.xlsx are attached to each release.</li>
+          <li>The portable PlutoPriceUpdater.exe is still in each release. Its version link opens the download for the new exe as before.</li>
+          <li>On versions from before the installer, the version link's download is now the installer.</li>
+        </ul>
+      </description>
+    </release>
     <release version="5.1.2.0" date="2026-12-07">
       <description>
         <ul>

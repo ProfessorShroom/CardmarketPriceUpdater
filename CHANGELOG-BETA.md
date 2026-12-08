@@ -2,6 +2,11 @@
 
 Release notes for beta versions. Full releases are in [CHANGELOG.md](CHANGELOG.md).
 
+## 5.2.0.0b2
+
+### Fixed
+- The version link at the bottom of the app shows the beta number (5.2.0.0b2), not just 5.2.0.0.
+
 ## 5.2.0.0b1
 
 ### Added

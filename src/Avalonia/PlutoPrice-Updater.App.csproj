@@ -13,7 +13,7 @@
     <Version>5.2.0.0</Version>
     <AssemblyVersion>5.2.0.0</AssemblyVersion>
     <FileVersion>5.2.0.0</FileVersion>
-    <InformationalVersion>5.2.0.0b1</InformationalVersion>
+    <InformationalVersion>5.2.0.0b2</InformationalVersion>
 
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
