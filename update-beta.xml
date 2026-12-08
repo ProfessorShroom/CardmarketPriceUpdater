@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <item>
-    <version>5.2.0.0b3</version>
-    <url>https://github.com/ProfessorShroom/PlutoPriceUpdater/releases/download/v5.2.0.0b3/PlutoPriceUpdater-Setup.exe</url>
-    <portableUrl>https://github.com/ProfessorShroom/PlutoPriceUpdater/releases/download/v5.2.0.0b3/PlutoPriceUpdater.exe</portableUrl>
+    <version>5.2.0.0b4</version>
+    <url>https://github.com/ProfessorShroom/PlutoPriceUpdater/releases/download/v5.2.0.0b4/PlutoPriceUpdater-Setup.exe</url>
+    <portableUrl>https://github.com/ProfessorShroom/PlutoPriceUpdater/releases/download/v5.2.0.0b4/PlutoPriceUpdater.exe</portableUrl>
     <changelog>https://github.com/ProfessorShroom/PlutoPriceUpdater/blob/main/CHANGELOG-BETA.md</changelog>
     <mandatory>false</mandatory>
 </item>
