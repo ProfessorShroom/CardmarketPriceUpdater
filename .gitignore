@@ -17,3 +17,6 @@ packaging/flatpak/publish-*/
 
 # Published output
 publish/
+
+# Windows installer output
+installer-output/

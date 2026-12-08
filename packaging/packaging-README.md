@@ -7,6 +7,22 @@ dotnet publish src/Avalonia/PlutoPrice-Updater.App.csproj -c Release -r win-x64 
 ```
 Output: `src/Avalonia/bin/Release/net10.0/win-x64/publish/PlutoPrice-Updater.exe`
 
+### Installer
+
+`packaging/windows/PlutoPriceUpdater.iss` is an [Inno Setup](https://jrsoftware.org/isinfo.php) script that wraps that exe in `PlutoPriceUpdater-Setup.exe`. Build it on Windows with:
+```
+ISCC /DAppVersion=x.x.x.x /DSourceExe=C:\full\path\to\PlutoPrice-Updater.exe packaging\windows\PlutoPriceUpdater.iss
+```
+Output: `installer-output/PlutoPriceUpdater-Setup.exe`
+
+It installs per-user into `%LocalAppData%\Programs\PlutoPrice Updater` (no admin prompt). Never change the `AppId` in the script, because that's how a new setup finds an existing install and upgrades it.
+
+`release-windows.yml` attaches both `PlutoPriceUpdater-Setup.exe` and the portable `PlutoPriceUpdater.exe` to each release. `release-template.yml` attaches `Template.ods`, plus a `Template.xlsx` converted from it by LibreOffice.
+
+### Updating
+
+`update.xml`'s `<url>` points at the installer and `<portableUrl>` at the portable exe. `scripts/update_xml.py` sets both, so they only change once a release has the files. An installed copy (one with `unins000.exe` beside it) downloads the setup and runs it with `/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RELAUNCH=1`. That closes the app, installs over it and reopens it. A portable copy opens `<portableUrl>` instead. Versions from before the installer only read `<url>`, so their download link moves them onto the installer.
+
 Update checking no longer uses AutoUpdater.NET.Official - that package depends
 on System.Windows.Forms, which forces the whole project onto the
 `net10.0-windows` target framework and makes a Linux build impossible.

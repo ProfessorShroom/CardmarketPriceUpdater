@@ -2,6 +2,18 @@ import re
 import sys
 
 CSPROJ = "src/Avalonia/PlutoPrice-Updater.App.csproj"
+DOWNLOAD = "https://github.com/ProfessorShroom/PlutoPriceUpdater/releases/latest/download/"
+INSTALLER_URL = DOWNLOAD + "PlutoPriceUpdater-Setup.exe"
+PORTABLE_URL = DOWNLOAD + "PlutoPriceUpdater.exe"
+
+
+def set_urls(xml):
+    xml = re.sub(r"<url>[^<]*</url>", f"<url>{INSTALLER_URL}</url>", xml)
+    if "<portableUrl>" in xml:
+        xml = re.sub(r"<portableUrl>[^<]*</portableUrl>", f"<portableUrl>{PORTABLE_URL}</portableUrl>", xml)
+    else:
+        xml = re.sub(r"(\s*)(<url>[^<]*</url>)", rf"\1\2\1<portableUrl>{PORTABLE_URL}</portableUrl>", xml, count=1)
+    return xml
 
 
 def numbers(version):
@@ -28,7 +40,7 @@ def main():
         sys.exit(f"The app was built as {built[1] if built else 'unknown'} but the tag is {version}, not updating update.xml")
 
     with open("update.xml", "w", encoding="utf-8", newline="") as file:
-        file.write(xml.replace(current[0], f"<version>{version}</version>"))
+        file.write(set_urls(xml.replace(current[0], f"<version>{version}</version>")))
     print(f"update.xml set to {version}")
 
 

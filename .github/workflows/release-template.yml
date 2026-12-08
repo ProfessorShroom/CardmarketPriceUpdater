@@ -16,11 +16,27 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Install LibreOffice
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-calc
+
+      - name: Make Template.xlsx from Template.ods
+        run: |
+          PROFILE="$RUNNER_TEMP/lo-profile"
+          mkdir -p "$PROFILE"
+          soffice -env:UserInstallation="file://$PROFILE" --headless \
+            --convert-to 'xlsx:Calc MS Excel 2007 XML' --outdir . Template.ods
+          test -s Template.xlsx
+
       - name: Upload to the release
         uses: softprops/action-gh-release@v3
         with:
           name: "PlutoPrice Updater ${{ github.ref_name }}${{ contains(github.ref_name, 'b') && ' Beta' || '' }}"
           prerelease: ${{ contains(github.ref_name, 'b') }}
-          files: Template.xlsx
+          fail_on_unmatched_files: true
+          files: |
+            Template.ods
+            Template.xlsx
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

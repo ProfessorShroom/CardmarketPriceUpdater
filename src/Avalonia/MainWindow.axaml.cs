@@ -9,6 +9,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 // Copyright © Charlie Howard 2025-2026 All rights reserved
@@ -33,7 +34,8 @@ namespace PlutoPrice_Updater
         }
 
         private AppConfig _config = AppConfig.Load();
-        private string? _updateDownloadUrl;
+        private UpdateInfo? _update;
+        private bool _installingUpdate;
         private bool _suppressCurrencyEvents;
 
         public MainWindow()
@@ -89,7 +91,7 @@ namespace PlutoPrice_Updater
 
             var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(4) ?? "0.0.0.0";
             VersionLink.Content = $"Version {version}";
-            VersionLink.Click += (_, __) => OpenUrl(_updateDownloadUrl ?? "https://professorshroom.com/projects/PlutoPrice_Updater/#changelog");
+            VersionLink.Click += async (_, __) => await VersionLink_Click();
 
             StartButton.Click += StartButton_Click;
             UpdateCurrentButton.Click += async (_, __) =>
@@ -113,19 +115,73 @@ namespace PlutoPrice_Updater
 
         private async Task CheckForUpdateAsync()
         {
-            var current = Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0, 0);
+            var assembly = Assembly.GetExecutingAssembly();
+            var current = assembly.GetName().Version ?? new Version(0, 0, 0, 0);
+            string informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
+            bool isBeta = Regex.IsMatch(informational.Split('+')[0], @"b\d+$");
             var update = await UpdateChecker.CheckAsync(
                 "https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/refs/heads/main/update.xml",
-                current);
+                current, isBeta);
 
             if (update is null) return;
 
             Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
-                _updateDownloadUrl = update.DownloadUrl;
-                AppendLog($"Update available: v{update.Version} - {update.DownloadUrl}");
-                VersionLink.Content = $"Version {current.ToString(4)}  (v{update.Version} available - click to download)";
+                _update = update;
+                if (UpdateInstaller.IsInstalled)
+                {
+                    AppendLog($"Update available: v{update.Version} - click the version link at the bottom to install it.");
+                    VersionLink.Content = $"Version {current.ToString(4)}  (v{update.Version} available - click to update)";
+                }
+                else
+                {
+                    AppendLog($"Update available: v{update.Version} - {update.PortableUrl}");
+                    VersionLink.Content = $"Version {current.ToString(4)}  (v{update.Version} available - click to download)";
+                }
             });
+        }
+
+        private async Task VersionLink_Click()
+        {
+            if (_update is null)
+            {
+                OpenUrl("https://professorshroom.com/projects/PlutoPrice_Updater/#changelog");
+                return;
+            }
+
+            if (!UpdateInstaller.IsInstalled)
+            {
+                OpenUrl(_update.PortableUrl);
+                return;
+            }
+
+            if (_installingUpdate)
+                return;
+
+            if (!StartButton.IsEnabled)
+            {
+                AppendLog("Prices are still updating - install the update once they've finished.");
+                return;
+            }
+
+            _installingUpdate = true;
+            StartButton.IsEnabled = UpdateRecentButton.IsEnabled = UpdateCurrentButton.IsEnabled = false;
+            VersionLink.Content = $"Downloading v{_update.Version}...";
+            try
+            {
+                await UpdateInstaller.DownloadAndRunAsync(_update, AppendLog);
+                Close();
+            }
+            catch (Exception ex)
+            {
+                AppendLog("Couldn't install the update: " + ex.Message);
+                AppendLog($"You can download it yourself from {_update.DownloadUrl}");
+                VersionLink.Content = $"v{_update.Version} available - click to try the update again";
+                _installingUpdate = false;
+                StartButton.IsEnabled = true;
+                UpdateRecentButton.IsEnabled = Collection.RecentFiles.Count > 0;
+                ShowUpdateCurrent();
+            }
         }
 
         private void SetCurrencyChecked(CurrencyMode mode)

@@ -29,17 +29,40 @@ jobs:
             -p:PublishSingleFile=true `
             -o publish-win-x64
 
-      - name: Stage executable
+      - name: Stage portable executable
         shell: pwsh
         run: |
           Copy-Item "publish-win-x64/PlutoPrice-Updater.exe" "PlutoPriceUpdater.exe"
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "$env:ProgramFiles\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+            $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "$env:ProgramFiles\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          }
+          if (-not $iscc) { throw "Inno Setup isn't installed" }
+
+          [xml]$project = Get-Content "src/Avalonia/PlutoPrice-Updater.App.csproj"
+          $group = $project.Project.PropertyGroup | Where-Object { $_.AssemblyVersion } | Select-Object -First 1
+          $version = $group.AssemblyVersion
+          $display = $group.InformationalVersion
+          $exe = Resolve-Path "publish-win-x64/PlutoPrice-Updater.exe"
+
+          & $iscc.FullName "/DAppVersion=$version" "/DAppDisplayVersion=$display" "/DSourceExe=$exe" "packaging/windows/PlutoPriceUpdater.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+          Copy-Item "installer-output/PlutoPriceUpdater-Setup.exe" "PlutoPriceUpdater-Setup.exe"
 
       - name: Upload to the release
         uses: softprops/action-gh-release@v3
         with:
           name: "PlutoPrice Updater ${{ github.ref_name }}${{ contains(github.ref_name, 'b') && ' Beta' || '' }}"
           prerelease: ${{ contains(github.ref_name, 'b') }}
-          files: PlutoPriceUpdater.exe
+          fail_on_unmatched_files: true
+          files: |
+            PlutoPriceUpdater-Setup.exe
+            PlutoPriceUpdater.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

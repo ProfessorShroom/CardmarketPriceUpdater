@@ -8,11 +8,11 @@ using System.Xml.Linq;
 
 namespace PlutoPrice_Updater.Core
 {
-    public record UpdateInfo(Version Version, string DownloadUrl, string ChangelogUrl, bool Mandatory);
+    public record UpdateInfo(Version Version, string DownloadUrl, string PortableUrl, string ChangelogUrl, bool Mandatory);
 
     public static class UpdateChecker
     {
-        public static async Task<UpdateInfo?> CheckAsync(string updateXmlUrl, Version currentVersion)
+        public static async Task<UpdateInfo?> CheckAsync(string updateXmlUrl, Version currentVersion, bool currentIsBeta = false)
         {
             try
             {
@@ -27,15 +27,16 @@ namespace PlutoPrice_Updater.Core
 
                 string? versionText = item.Element("version")?.Value;
                 string? url = item.Element("url")?.Value;
+                string? portable = item.Element("portableUrl")?.Value;
                 string? changelog = item.Element("changelog")?.Value;
                 bool mandatory = bool.TryParse(item.Element("mandatory")?.Value, out var m) && m;
 
                 if (versionText is null || url is null) return null;
                 if (!Version.TryParse(versionText, out var remoteVersion)) return null;
 
-                if (remoteVersion <= currentVersion) return null;
+                if (remoteVersion < currentVersion || (remoteVersion == currentVersion && !currentIsBeta)) return null;
 
-                return new UpdateInfo(remoteVersion, url, changelog ?? string.Empty, mandatory);
+                return new UpdateInfo(remoteVersion, url, string.IsNullOrWhiteSpace(portable) ? url : portable, changelog ?? string.Empty, mandatory);
             }
             catch
             {
