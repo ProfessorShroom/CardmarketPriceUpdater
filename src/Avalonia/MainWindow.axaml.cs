@@ -153,7 +153,11 @@ namespace PlutoPrice_Updater
         {
             if (_update is null)
             {
-                OpenUrl("https://professorshroom.com/projects/PlutoPrice_Updater/#changelog");
+                // The website's changelog only lists full releases, so a beta opens the beta changelog.
+                bool isBeta = UpdateChecker.TryParse(DisplayVersion, out _, out var beta) && beta is not null;
+                OpenUrl(isBeta
+                    ? "https://github.com/ProfessorShroom/PlutoPriceUpdater/blob/main/CHANGELOG-BETA.md"
+                    : "https://professorshroom.com/projects/PlutoPrice_Updater/#changelog");
                 return;
             }
 

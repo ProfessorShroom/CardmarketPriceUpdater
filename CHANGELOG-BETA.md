@@ -2,6 +2,11 @@
 
 Release notes for beta versions. Full releases are in [CHANGELOG.md](CHANGELOG.md).
 
+## 5.2.0.0b4
+
+### Changed
+- On a beta, clicking the version link at the bottom when there's no update opens this beta changelog. The website's changelog only lists full releases.
+
 ## 5.2.0.0b3
 
 ### Added
