@@ -20,3 +20,11 @@ publish/
 
 # Windows installer output
 installer-output/
+
+# Card database built locally (tools/CardDbBuilder)
+cards.db
+cards.db.gz
+*.db.building
+
+# Working notes
+docs/

@@ -36,7 +36,8 @@ namespace PlutoPrice_Updater.Core
         CardStatus Status,
         byte[]? Image,
         bool Pulled = false,
-        string EditionWanted = "");
+        string EditionWanted = "",
+        int? TcgplayerId = null);
 
     public sealed record CollectionData(
         string FilePath,
@@ -125,7 +126,8 @@ namespace PlutoPrice_Updater.Core
                     CardmarketId: hasPid ? pid : null,
                     Status: GetStatus(edition, own, wanted),
                     Image: image,
-                    EditionWanted: wanted));
+                    EditionWanted: wanted,
+                    TcgplayerId: int.TryParse(Get(r, "tcgid"), out int tcg) && tcg > 0 ? tcg : null));
             }
 
             return new CollectionData(path, sheetName, header.Currency, cards);

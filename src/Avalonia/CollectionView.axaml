@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:PlutoPrice_Updater"
+             xmlns:core="clr-namespace:PlutoPrice_Updater.Core;assembly=PlutoPrice-Updater.Core"
              x:Class="PlutoPrice_Updater.CollectionView">
 
   <UserControl.Styles>
@@ -84,6 +85,9 @@
       <Setter Property="Foreground" Value="{DynamicResource MutedText}" />
       <Setter Property="FontSize" Value="12" />
     </Style>
+    <Style Selector="TextBlock.warn">
+      <Setter Property="Foreground" Value="#F0B060" />
+    </Style>
     <Style Selector="TextBlock.stat">
       <Setter Property="Foreground" Value="White" />
       <Setter Property="FontSize" Value="15" />
@@ -91,6 +95,7 @@
     </Style>
   </UserControl.Styles>
 
+  <Panel>
   <DockPanel>
     <Border DockPanel.Dock="Top" Background="{DynamicResource PanelBg}" Padding="12,10">
       <Grid ColumnDefinitions="*,Auto">
@@ -101,8 +106,11 @@
                   Margin="0,0,8,4" VerticalAlignment="Center"
                   ToolTip.Tip="Open a spreadsheet you've used before" />
           <Button x:Name="ReloadButton" Classes="flat" Content="Reload" IsEnabled="False"
-                  Margin="0,0,12,4" VerticalAlignment="Center"
+                  Margin="0,0,8,4" VerticalAlignment="Center"
                   ToolTip.Tip="Read the spreadsheet again, e.g. after updating prices" />
+          <Button x:Name="AddCardButton" Classes="flat" Content="+ Add card" IsEnabled="False"
+                  Margin="0,0,12,4" VerticalAlignment="Center"
+                  ToolTip.Tip="Search every card and add one to this spreadsheet, with its Cardmarket and TCGplayer IDs filled in" />
 
           <TextBox x:Name="SearchBox" Width="220" PlaceholderText="Search name, set, rarity..."
                    Foreground="White" Margin="0,0,8,4" VerticalAlignment="Center" />
@@ -118,7 +126,7 @@
     </Border>
 
     <Border DockPanel.Dock="Top" Padding="12,10,12,4">
-      <WrapPanel Orientation="Horizontal">
+      <WrapPanel x:Name="FilterBar" Orientation="Horizontal">
         <TextBlock Text="Show:" Classes="label" VerticalAlignment="Center" Margin="0,0,10,4" />
 
         <ToggleButton x:Name="ShowOwned" Classes="chip" IsChecked="True" Margin="0,0,8,4"
@@ -314,4 +322,65 @@
       </Border>
     </Grid>
   </DockPanel>
+
+  <Border x:Name="AddOverlay" Background="#B3000000" IsVisible="False">
+    <Border Background="#262626" CornerRadius="8" Padding="18,14,18,16" Margin="24"
+            MaxWidth="860" MaxHeight="680" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+            BorderBrush="{DynamicResource InputHoverBg}" BorderThickness="1">
+      <DockPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+          <StackPanel Spacing="2">
+            <TextBlock Text="Add a card" Foreground="White" FontSize="16" FontWeight="SemiBold" />
+            <TextBlock x:Name="AddTarget" Classes="muted" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+          <Button x:Name="AddCloseButton" Grid.Column="1" Classes="flat" Content="✕" Padding="8,2"
+                  VerticalAlignment="Top" ToolTip.Tip="Close (Esc)" />
+        </Grid>
+
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,8,Auto" Margin="0,0,0,8">
+          <TextBox x:Name="AddSearchBox" Foreground="White"
+                   PlaceholderText="Card name, set or set code - e.g. dark magician girl MFC, eevee jungle, LOB-001" />
+          <ComboBox x:Name="AddGameCombo" Grid.Column="2" Width="170" VerticalAlignment="Stretch" />
+        </Grid>
+
+        <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+          <TextBlock x:Name="AddMessage" TextWrapping="Wrap" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0" />
+          <Button x:Name="AddButton" Grid.Column="1" Classes="flat save" Content="Add to spreadsheet" IsEnabled="False"
+                  ToolTip.Tip="Adds the selected card as a new row (not owned). Update Prices fills in its price and picture." />
+        </Grid>
+
+        <TextBlock x:Name="AddStatus" DockPanel.Dock="Top" Classes="muted" Margin="2,0,0,6" />
+
+        <Border DockPanel.Dock="Right" Width="240" Margin="12,0,0,0" CornerRadius="4"
+                Background="{DynamicResource EditorImageBg}" VerticalAlignment="Top" Height="350">
+          <Panel>
+            <Image x:Name="AddPreview" Stretch="Uniform" Margin="6" />
+            <TextBlock x:Name="AddPreviewText" Classes="muted" Text="Select a card to see it larger"
+                       TextWrapping="Wrap" TextAlignment="Center" Margin="16"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Panel>
+        </Border>
+
+        <ListBox x:Name="AddResults" Background="Transparent">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="local:AddResult">
+              <Grid ColumnDefinitions="Auto,*" Margin="0,2">
+                <Border Width="58" Height="82" Margin="0,0,12,0" CornerRadius="3" Background="{DynamicResource ImageWellBg}">
+                  <Image Source="{Binding Thumb}" Stretch="Uniform" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Card.Title}" Foreground="White" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Card.Details}" Classes="muted" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Card.Ids}" Classes="muted" Classes.warn="{Binding Card.NeedsCheck}" FontSize="11"
+                             TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding Card.InSheetText}" IsVisible="{Binding Card.IsInSheet}" Foreground="#8FD18F" FontSize="11" />
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+  </Border>
+  </Panel>
 </UserControl>

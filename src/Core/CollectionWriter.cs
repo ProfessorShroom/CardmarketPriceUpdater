@@ -1,7 +1,9 @@
 using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 
 // Copyright © Charlie Howard 2025-2026 All rights reserved
 
@@ -96,8 +98,102 @@ namespace PlutoPrice_Updater.Core
             }
         }
 
+        public static int AddCard(string path, CardPrinting card, int backupRetentionCount, Action<string>? log = null)
+        {
+            int added = 0;
+            Modify(path, null, backupRetentionCount, log, (ws, Col, headerRow) =>
+            {
+                int pidCol = Col("pid");
+                if (card.CardmarketId <= 0 && (card.TcgplayerId == null || Col("tcgid") == -1))
+                    throw new InvalidOperationException("That card isn't linked to Cardmarket, and this spreadsheet has no TCGplayer ID column to price it by.");
+                int[] identity = new[] { pidCol, Col("setcode"), Col("name"), Col("setname") }.Where(c => c != -1).ToArray();
+                bool IsCard(int r) => identity.Any(c => ws.GetText(r, c).Trim().Length > 0);
+
+                int last = headerRow;
+                for (int r = headerRow + 1; r <= ws.LastRow; r++)
+                {
+                    if (!IsCard(r))
+                        continue;
+                    last = r;
+
+                    int wantedCol = Col("wanted"), rarityCol = Col("rarity"), tcgCol = Col("tcgid");
+                    int? rowPid = int.TryParse(ws.GetText(r, pidCol).Trim(), out int pid) && pid > 0 ? pid : null;
+                    int? rowTcg = tcgCol != -1 && int.TryParse(ws.GetText(r, tcgCol).Trim(), out int tid) && tid > 0 ? tid : null;
+                    if (IsSamePrinting(card, rowPid, rowTcg,
+                            wantedCol == -1 ? card.EditionWanted : ws.GetText(r, wantedCol),
+                            rarityCol == -1 ? card.Rarity : ws.GetText(r, rarityCol)))
+                    {
+                        string rowWanted = wantedCol == -1 ? "" : ws.GetText(r, wantedCol).Trim();
+                        throw new InvalidOperationException(rowWanted.Length > 0 || card.EditionWanted.Length == 0
+                            ? $"That card is already in the spreadsheet (row {r}){(rowWanted.Length > 0 ? $" as {rowWanted}" : "")}."
+                            : $"That card is already in the spreadsheet (row {r}), with no Edition Wanted, so that row covers every edition. " +
+                              $"To keep a {card.EditionWanted} copy separately, set row {r}'s Edition Wanted first (e.g. to the other edition), then add this.");
+                    }
+                }
+                int row = last + 1;
+
+                void Text(string key, string value)
+                {
+                    int c = Col(key);
+                    if (c != -1 && value.Length > 0)
+                        ws.SetText(row, c, value);
+                }
+
+                if (card.CardmarketId > 0)
+                    ws.SetWholeNumber(row, pidCol, card.CardmarketId);
+                if (card.TcgplayerId is { } tcg && Col("tcgid") != -1)
+                    ws.SetWholeNumber(row, Col("tcgid"), tcg);
+                Text("game", card.GameText);
+                Text("name", card.Name);
+                Text("setname", card.SetName);
+                Text("setcode", card.SetCode);
+                Text("rarity", card.Rarity);
+                Text("wanted", card.EditionWanted);
+                Text("edition", "✖");
+
+                int ownCol = Col("own");
+                if (ownCol != -1 && !ws.HasFormula(row, ownCol))
+                    ws.SetText(row, ownCol, "✖");
+
+                int releaseCol = Col("release");
+                if (releaseCol != -1 && card.ReleaseDate is { } date)
+                    ws.SetDate(row, releaseCol, date, DateLike(last > headerRow ? ws.GetText(last, releaseCol) : "", date));
+
+                log?.Invoke($"Added {card.Name} ({card.SetCode}) as row {row}.");
+                added = row;
+                return null;
+            });
+            return added;
+        }
+
+        public static bool IsSamePrinting(CardPrinting card, int? cardmarketId, int? tcgplayerId, string editionWanted, string rarity)
+        {
+            string wanted = editionWanted.Trim();
+            bool sameProduct = card.CardmarketId > 0
+                ? cardmarketId is { } cm && (cm == card.CardmarketId || card.OtherCardmarketIds.Contains(cm))
+                : tcgplayerId != null && tcgplayerId == card.TcgplayerId;
+            return sameProduct
+                   && (wanted.Length == 0 || card.EditionWanted.Length == 0
+                       || wanted.Equals(card.EditionWanted, StringComparison.OrdinalIgnoreCase))
+                   && rarity.Contains("Reverse", StringComparison.OrdinalIgnoreCase) == card.Rarity.Contains("Reverse", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string DateLike(string example, DateTime date)
+        {
+            string e = example.Trim();
+            string format = e.Length == 10 && e[4] == '-' ? "yyyy-MM-dd"
+                : e.Length == 10 && e[2] == '/' ? "dd/MM/yyyy"
+                : e.Length == 10 && e[2] == '.' ? "dd.MM.yyyy"
+                : "yyyy-MM-dd";
+            return date.ToString(format, CultureInfo.InvariantCulture);
+        }
+
         private static CardEntry Modify(string path, CardEntry card, int backupRetentionCount, Action<string>? log,
-            Func<ISheet, Func<string, int>, CardEntry> change)
+            Func<ISheet, Func<string, int>, CardEntry> change) =>
+            Modify(path, (CardEntry?)card, backupRetentionCount, log, (ws, col, _) => change(ws, col))!;
+
+        private static CardEntry? Modify(string path, CardEntry? card, int backupRetentionCount, Action<string>? log,
+            Func<ISheet, Func<string, int>, int, CardEntry?> change)
         {
             ExcelPackage.License.SetNonCommercialPersonal("Charlie Howard");
 
@@ -129,14 +225,17 @@ namespace PlutoPrice_Updater.Core
                 int Col(string key) => header.Cols.TryGetValue(key, out int c) ? c : -1;
                 int pidCol = Col("pid"), setCol = Col("setcode");
 
-                string pidNow = ws.GetText(card.Row, pidCol).Trim();
-                string setNow = setCol == -1 ? string.Empty : ws.GetText(card.Row, setCol).Trim();
-                string pidThen = card.CardmarketId?.ToString() ?? string.Empty;
-                if (pidNow != pidThen || setNow != card.SetCode)
-                    throw new InvalidOperationException(
-                        "The spreadsheet has changed since it was opened, so nothing was saved. Press Reload and try again.");
+                if (card != null)
+                {
+                    string pidNow = ws.GetText(card.Row, pidCol).Trim();
+                    string setNow = setCol == -1 ? string.Empty : ws.GetText(card.Row, setCol).Trim();
+                    string pidThen = card.CardmarketId?.ToString() ?? string.Empty;
+                    if (pidNow != pidThen || setNow != card.SetCode)
+                        throw new InvalidOperationException(
+                            "The spreadsheet has changed since it was opened, so nothing was saved. Press Reload and try again.");
+                }
 
-                var result = change(ws, Col);
+                var result = change(ws, Col, header.Row);
 
                 if (ods != null)
                 {

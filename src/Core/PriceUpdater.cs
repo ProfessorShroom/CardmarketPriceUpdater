@@ -79,13 +79,14 @@ namespace PlutoPrice_Updater.Core
         private const string FX_API_URL =
             "https://api.frankfurter.app/latest?from=EUR&to=GBP,USD";
 
-        public void Run(string workbookPath)
+        public void Run(string workbookPath, int? onlyRow = null)
         {
             ExcelPackage.License.SetNonCommercialPersonal("Charlie Howard");
             Log($"File: {workbookPath}");
             Log("Starting...");
 
-            CreateRotatingBackup(workbookPath);
+            if (onlyRow == null)
+                CreateRotatingBackup(workbookPath);
 
             bool isOds = IsOds(workbookPath);
             string temp = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + (isOds ? ".ods" : ".xlsx"));
@@ -133,8 +134,11 @@ namespace PlutoPrice_Updater.Core
 
                 for (int r = row + 1; r <= last; r++)
                 {
+                    if (onlyRow is int only && r != only)
+                        continue;
                     var pidText = ws.GetText(r, pidCol).Trim();
-                    if (!int.TryParse(pidText, out int pid))
+                    if (!int.TryParse(pidText, out int pid)
+                        && !(pidText.Length == 0 && int.TryParse(Text(r, tcgIdCol), out int onlyTcg) && onlyTcg > 0))
                         continue;
 
                     GameType game = _defaultGame;
@@ -265,6 +269,8 @@ namespace PlutoPrice_Updater.Core
                 {
                     for (int r = row + 1; r <= last; r++)
                     {
+                        if (onlyRow is int only && r != only)
+                            continue;
                         if (CollectionReader.ParseMoney(Text(r, overrideCol)) is not { } manual || manual <= 0)
                             continue;
                         ws.SetNumber(r, priceCol, Math.Round(manual, 2));
@@ -301,7 +307,7 @@ namespace PlutoPrice_Updater.Core
                     }
                     else
                     {
-                        missing.Add($"{pid} ({game.DisplayName()})");
+                        missing.Add(pid > 0 ? $"{pid} ({game.DisplayName()})" : $"TCGplayer {Text(r, tcgIdCol)} ({game.DisplayName()})");
                         continue;
                     }
 
@@ -339,6 +345,7 @@ namespace PlutoPrice_Updater.Core
                 if (imgCol != -1 && setCol != -1 && _embedImages)
                 {
                     var images = new CardImageProvider(http, _log);
+                    using var cardDb = CardDatabase.TryOpen();
                     int added = 0, alreadyThere = 0, fromTcgImages = 0;
 
                     foreach (var (r, pid, game, setCode) in rows)
@@ -354,7 +361,8 @@ namespace PlutoPrice_Updater.Core
                             int? tcgId = tcgProductIds.TryGetValue(r, out int matched) ? matched
                                 : int.TryParse(Text(r, tcgIdCol), out int typed) && typed > 0 ? typed : null;
 
-                            var data = images.GetAsync(game, pid, setCode, tcgId).Result;
+                            int? expansion = pid > 0 ? cardDb?.FindCardmarket(game, pid)?.ExpansionId : null;
+                            var data = images.GetAsync(game, pid, setCode, tcgId, expansion).Result;
                             if (data == null)
                                 continue;
 

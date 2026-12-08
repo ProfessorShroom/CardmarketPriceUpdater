@@ -173,7 +173,7 @@ namespace PlutoPrice_Updater.Core
             _ => 5
         };
 
-        public async Task<byte[]?> GetAsync(GameType game, int productId, string setCode, int? tcgProductId)
+        public async Task<byte[]?> GetAsync(GameType game, int productId, string setCode, int? tcgProductId, int? expansionId = null)
         {
             LastFromTcgPlayer = false;
             if (tcgProductId is > 0 && await GetTcgPlayerAsync(tcgProductId.Value) is { } tcg)
@@ -181,7 +181,7 @@ namespace PlutoPrice_Updater.Core
                 LastFromTcgPlayer = true;
                 return tcg;
             }
-            return await GetAsync(game, productId, setCode);
+            return await GetAsync(game, productId, setCode, expansionId);
         }
 
         public bool LastFromTcgPlayer { get; private set; }
@@ -232,8 +232,10 @@ namespace PlutoPrice_Updater.Core
             }
         }
 
-        public async Task<byte[]?> GetAsync(GameType game, int productId, string setCode)
+        public async Task<byte[]?> GetAsync(GameType game, int productId, string setCode, int? expansionId = null)
         {
+            if (productId <= 0)
+                return null;
             string cachePath = Path.Combine(_cacheDir, $"{game}{productId}.img");
             try
             {
@@ -252,7 +254,10 @@ namespace PlutoPrice_Updater.Core
             string prefix = FolderPrefix(setCode);
 
             var tried = new List<string>();
-            foreach (string folder in FolderCandidates(game, setCode, prefix))
+            var folders = expansionId is > 0
+                ? FolderCandidates(game, setCode, prefix).Prepend(expansionId.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                : FolderCandidates(game, setCode, prefix);
+            foreach (string folder in folders.Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 string url = $"{BaseUrl}/{category}/{folder}/{productId}/{productId}.jpg";
 
@@ -262,7 +267,7 @@ namespace PlutoPrice_Updater.Core
                 if (bytes == null)
                     continue;
 
-                if (prefix.Length > 0)
+                if (prefix.Length > 0 && folder != expansionId?.ToString(System.Globalization.CultureInfo.InvariantCulture))
                 {
                     if (!_knownFolders.TryGetValue((game, prefix), out var list))
                         _knownFolders[(game, prefix)] = list = new List<string>();

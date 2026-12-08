@@ -21,6 +21,8 @@ namespace PlutoPrice_Updater.Core
         string GetText(int row, int col);
         void SetNumber(int row, int col, decimal value);
         void SetText(int row, int col, string value);
+        void SetDate(int row, int col, DateTime value, string display);
+        void SetWholeNumber(int row, int col, long value);
         bool HasImage(int row, int col);
         void SetImage(int row, int col, byte[] data);
         byte[]? GetImage(int row, int col);
@@ -51,6 +53,20 @@ namespace PlutoPrice_Updater.Core
         public void SetText(int row, int col, string value) => _ws.Cells[row, col].Value = value;
         public void Clear(int row, int col) => _ws.Cells[row, col].Value = null;
         public bool HasFormula(int row, int col) => !string.IsNullOrEmpty(_ws.Cells[row, col].Formula);
+
+        public void SetWholeNumber(int row, int col, long value) => _ws.Cells[row, col].Value = value;
+
+        public void SetDate(int row, int col, DateTime value, string display)
+        {
+            var cell = _ws.Cells[row, col];
+            cell.Value = value.Date;
+            string format = cell.Style.Numberformat.Format;
+            if (string.IsNullOrEmpty(format) || format == "General")
+            {
+                string above = row > 1 ? _ws.Cells[row - 1, col].Style.Numberformat.Format : "";
+                cell.Style.Numberformat.Format = !string.IsNullOrEmpty(above) && above != "General" ? above : "yyyy-mm-dd";
+            }
+        }
 
         public bool HasImage(int row, int col) =>
             _ws.Drawings.Any(d => d.From.Row == row - 1 && d.From.Column == col - 1);
@@ -385,6 +401,34 @@ namespace PlutoPrice_Updater.Core
                     cell.SetAttributeValue(CalcExt + "value-type", "string");
 
                 cell.Add(new XElement(Text + "p", value));
+            }
+
+            public void SetWholeNumber(int row, int col, long value)
+            {
+                var cell = GetCellForWrite(row, col);
+
+                ClearValue(cell);
+                cell.SetAttributeValue(Office + "currency", null);
+                cell.SetAttributeValue(Office + "value-type", "float");
+                cell.SetAttributeValue(Office + "value", value.ToString(CultureInfo.InvariantCulture));
+                if (cell.Attribute(CalcExt + "value-type") != null)
+                    cell.SetAttributeValue(CalcExt + "value-type", "float");
+
+                cell.Add(new XElement(Text + "p", value.ToString(CultureInfo.InvariantCulture)));
+            }
+
+            public void SetDate(int row, int col, DateTime value, string display)
+            {
+                var cell = GetCellForWrite(row, col);
+
+                ClearValue(cell);
+                cell.SetAttributeValue(Office + "currency", null);
+                cell.SetAttributeValue(Office + "value-type", "date");
+                cell.SetAttributeValue(Office + "date-value", value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                if (cell.Attribute(CalcExt + "value-type") != null)
+                    cell.SetAttributeValue(CalcExt + "value-type", "date");
+
+                cell.Add(new XElement(Text + "p", display));
             }
 
             public void Clear(int row, int col)

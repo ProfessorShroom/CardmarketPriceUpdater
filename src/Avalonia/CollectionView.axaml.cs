@@ -12,6 +12,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Threading.Tasks;
 
 // Copyright © Charlie Howard 2025-2026 All rights reserved
@@ -162,6 +163,30 @@ namespace PlutoPrice_Updater
             string.Join(sep, parts.Where(p => !string.IsNullOrWhiteSpace(p)));
     }
 
+    public sealed class AddResult : INotifyPropertyChanged
+    {
+        private Bitmap? _thumb;
+
+        public AddResult(CardPrinting card) => Card = card;
+
+        public CardPrinting Card { get; }
+
+        public Bitmap? Thumb
+        {
+            get => _thumb;
+            set
+            {
+                _thumb = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Thumb)));
+                ThumbLoaded?.Invoke(this);
+            }
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        internal event Action<AddResult>? ThumbLoaded;
+    }
+
     public partial class CollectionView : UserControl
     {
         private const string AllGames = "All games";
@@ -208,6 +233,7 @@ namespace PlutoPrice_Updater
             OpenButton.Click += async (_, __) => await PickAndOpenAsync();
             ShowRecent(AppConfig.Load().RecentFiles);
             ReloadButton.Click += async (_, __) => { if (_path != null) await LoadAsync(_path); };
+            SetUpAddCard();
 
             SearchBox.TextChanged += (_, __) => Refresh();
             GameFilter.SelectionChanged += (_, __) => Refresh();
@@ -247,9 +273,10 @@ namespace PlutoPrice_Updater
             {
                 if (e.Key == Key.Enter) { e.Handled = true; await SaveAsync(); }
             };
-            KeyDown += (_, e) =>
+            KeyDown += async (_, e) =>
             {
-                if (e.Key == Key.Escape && _selected != null) { e.Handled = true; Select(null); }
+                if (e.Key == Key.Escape && AddOverlay.IsVisible) { e.Handled = true; await CloseAddCardAsync(); }
+                else if (e.Key == Key.Escape && _selected != null) { e.Handled = true; Select(null); }
             };
         }
 
@@ -534,6 +561,7 @@ namespace PlutoPrice_Updater
             {
                 OpenButton.IsEnabled = true;
                 ReloadButton.IsEnabled = _path != null;
+                AddCardButton.IsEnabled = _data != null;
                 RecentSection.IsVisible = _data == null && _recent.Count > 0;
             }
         }
@@ -694,6 +722,9 @@ namespace PlutoPrice_Updater
             UpgradeChipText.Text = $"Needs upgrade ({upgradeCount})";
             NotOwnedChipText.Text = $"Not owned ({notOwnedCount})";
 
+            Avalonia.Threading.Dispatcher.UIThread.Post(FilterBar.InvalidateArrange,
+                Avalonia.Threading.DispatcherPriority.Background);
+
             OwnedValueText.Text = CardTile.Money(
                 _tiles.Where(t => t.Card.Status != CardStatus.NotOwned).Sum(t => t.Card.Price ?? 0m), cur);
             SpentText.Text = CardTile.Money(_tiles.Sum(t => t.Card.BoughtFor ?? 0m), cur);
@@ -706,6 +737,263 @@ namespace PlutoPrice_Updater
             PercentText.Text = _tiles.Count == 0
                 ? "-"
                 : $"{(double)(ownedCount + upgradeCount) / _tiles.Count:P0} ({ownedCount + upgradeCount}/{_tiles.Count})";
+        }
+
+        private static readonly GameType[] AddGames = { GameType.YuGiOh, GameType.Pokemon, GameType.MTG };
+        private static readonly HttpClient Http = CreateHttp();
+        private CardDatabase? _cardDb;
+        private CardPictures? _pictures;
+        private readonly object _cardDbLock = new();
+        private readonly Avalonia.Threading.DispatcherTimer _addSearchTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
+        private int _addSearchVersion;
+        private int _lastAddedRow;
+        private bool _adding;
+
+        private static HttpClient CreateHttp()
+        {
+            var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("PlutoPriceUpdater/1.0 (+https://github.com/ProfessorShroom/PlutoPriceUpdater)");
+            return http;
+        }
+
+        private void SetUpAddCard()
+        {
+            AddGameCombo.ItemsSource = AddGames.Select(g => g.DisplayName()).ToList();
+            AddGameCombo.SelectedIndex = 0;
+
+            AddCardButton.Click += async (_, __) => await OpenAddCardAsync();
+            AddCloseButton.Click += async (_, __) => await CloseAddCardAsync();
+            AddButton.Click += async (_, __) => await AddSelectedCardAsync();
+            AddOverlay.PointerPressed += async (_, e) =>
+            {
+                if (e.Source == AddOverlay) await CloseAddCardAsync();
+            };
+
+            AddSearchBox.TextChanged += (_, __) => { _addSearchTimer.Stop(); _addSearchTimer.Start(); };
+            AddGameCombo.SelectionChanged += (_, __) => { _addSearchTimer.Stop(); _addSearchTimer.Start(); };
+            _addSearchTimer.Tick += async (_, __) => { _addSearchTimer.Stop(); await RunAddSearchAsync(); };
+
+            AddResults.SelectionChanged += (_, __) =>
+            {
+                AddButton.IsEnabled = AddResults.SelectedItem is AddResult && !_adding;
+                ShowAddPreview();
+                if (AddResults.SelectedItem is AddResult { Thumb: null } picked)
+                    _ = LoadThumbAsync(picked);
+            };
+            AddResults.DoubleTapped += async (_, __) => await AddSelectedCardAsync();
+            AddResults.KeyDown += async (_, e) =>
+            {
+                if (e.Key == Key.Enter) { e.Handled = true; await AddSelectedCardAsync(); }
+            };
+            AddSearchBox.KeyDown += (_, e) =>
+            {
+                if (e.Key == Key.Down && AddResults.ItemCount > 0)
+                {
+                    e.Handled = true;
+                    AddResults.SelectedIndex = 0;
+                    (AddResults.ContainerFromIndex(0) as Control)?.Focus();
+                }
+            };
+        }
+
+        private GameType SelectedAddGame =>
+            AddGames[Math.Clamp(AddGameCombo.SelectedIndex, 0, AddGames.Length - 1)];
+
+        private async Task OpenAddCardAsync()
+        {
+            if (_data == null || _path == null) return;
+
+            Select(null);
+            _lastAddedRow = 0;
+            AddTarget.Text = $"Adds to {Path.GetFileName(_path)}, after the last card, as not owned.";
+            AddMessage.Text = string.Empty;
+
+            var sheetGame = _tiles.Select(t => GameTypeExtensions.ParseGame(t.Card.Game))
+                .Where(g => g != null).GroupBy(g => g!.Value)
+                .OrderByDescending(g => g.Count()).Select(g => (GameType?)g.Key).FirstOrDefault()
+                ?? AppConfig.Load().DefaultGame;
+            AddGameCombo.SelectedIndex = Array.IndexOf(AddGames, sheetGame);
+
+            AddOverlay.IsVisible = true;
+            AddSearchBox.Focus();
+            AddSearchBox.SelectAll();
+
+            if (_cardDb == null)
+            {
+                AddSearchBox.IsEnabled = false;
+                SetAddStatus("Checking the card database...");
+                _cardDb = await Task.Run(async () =>
+                {
+                    await CardDatabase.UpdateAsync(Http, msg => Avalonia.Threading.Dispatcher.UIThread.Post(() => SetAddStatus(msg)));
+                    return CardDatabase.TryOpen();
+                });
+                AddSearchBox.IsEnabled = true;
+                AddSearchBox.Focus();
+
+                if (_cardDb == null)
+                {
+                    SetAddStatus("The card database couldn't be downloaded, so cards can't be searched. Check your connection and try again.");
+                    return;
+                }
+                SetAddStatus($"Card database from {_cardDb.BuiltAt:d MMM yyyy}. Type at least 2 letters to search.");
+            }
+
+            await RunAddSearchAsync();
+        }
+
+        private async Task CloseAddCardAsync()
+        {
+            if (!AddOverlay.IsVisible || _adding) return;
+            AddOverlay.IsVisible = false;
+
+            if (_lastAddedRow > 0 && _path != null)
+            {
+                int row = _lastAddedRow;
+                _lastAddedRow = 0;
+                await LoadAsync(_path);
+                var tile = _tiles.FirstOrDefault(t => t.Card.Row == row);
+                if (tile != null)
+                {
+                    Select(tile);
+                    CardScroller.ScrollToEnd();
+                }
+            }
+        }
+
+        private void SetAddStatus(string text) => AddStatus.Text = text;
+
+        private async Task RunAddSearchAsync()
+        {
+            var db = _cardDb;
+            if (db == null || !AddOverlay.IsVisible) return;
+
+            string query = (AddSearchBox.Text ?? string.Empty).Trim();
+            int version = ++_addSearchVersion;
+            if (query.Length < 2)
+            {
+                AddResults.ItemsSource = null;
+                SetAddStatus($"Card database from {db.BuiltAt:d MMM yyyy}. Type at least 2 letters to search.");
+                return;
+            }
+
+            var game = SelectedAddGame;
+            const int limit = 200;
+            IReadOnlyList<CardPrinting> results;
+            try
+            {
+                results = await Task.Run(() => { lock (_cardDbLock) return db.SearchPrintings(game, query, limit); });
+            }
+            catch (Exception ex)
+            {
+                SetAddStatus($"Search failed: {ex.Message}");
+                return;
+            }
+            if (version != _addSearchVersion) return;
+
+            var rows = _tiles.Select(t => t.Card).Where(c => c.CardmarketId != null || c.TcgplayerId != null).ToList();
+            results = results.Select(p =>
+            {
+                var hit = rows.FirstOrDefault(c => CollectionWriter.IsSamePrinting(p, c.CardmarketId, c.TcgplayerId, c.EditionWanted, c.Rarity));
+                return hit == null ? p : p with { InSheetRow = hit.Row };
+            }).ToList();
+
+            var items = results.Select(p => new AddResult(p)).ToList();
+            foreach (var item in items)
+                item.ThumbLoaded += loaded => { if (AddResults.SelectedItem == loaded) ShowAddPreview(); };
+            AddResults.ItemsSource = items;
+            _ = LoadThumbsAsync(items, version);
+            SetAddStatus(results.Count == 0
+                ? $"No {game.DisplayName()} cards match \"{query}\"."
+                : $"{results.Count}{(results.Count >= limit ? "+" : "")} result{(results.Count == 1 ? "" : "s")}, oldest first. Add more words (set name, set code) to narrow it down.");
+        }
+
+        private async Task AddSelectedCardAsync()
+        {
+            if (AddResults.SelectedItem is not AddResult { Card: var card } || _path == null || _adding) return;
+
+            _adding = true;
+            AddButton.IsEnabled = false;
+            ShowAddMessage("Adding...", error: false);
+            try
+            {
+                string path = _path;
+                int retention = AppConfig.Load().BackupRetentionCount;
+                int row = await Task.Run(() => CollectionWriter.AddCard(path, card, retention));
+                _lastAddedRow = row;
+                string added = $"Added {card.Name} ({card.SetCode}{(card.EditionWanted.Length > 0 ? ", " + card.EditionWanted : "")}) as row {row}";
+                ShowAddMessage(added + ". Getting its price and picture...", error: false);
+                var log = new List<string>();
+                try
+                {
+                    await Task.Run(() => new PriceUpdater(line => { lock (log) log.Add(line); }, AppConfig.Load()).Run(path, row));
+                    bool priced = log.Any(l => l.StartsWith("DONE. Updated 1 ", StringComparison.Ordinal));
+                    bool picture = log.Any(l => l.StartsWith("Images: 1 added", StringComparison.Ordinal));
+                    ShowAddMessage(added + (priced, picture) switch
+                    {
+                        (true, true) => ", with its price and picture.",
+                        (true, false) => ", with its price. No picture was found.",
+                        (false, true) => ", with its picture. No price was found.",
+                        _ => ". No price or picture was found; Update Prices will try again.",
+                    }, error: false);
+                }
+                catch (Exception ex)
+                {
+                    ShowAddMessage(added + $", but its price couldn't be fetched: {ex.Message}", error: true);
+                }
+            }
+            catch (Exception ex)
+            {
+                ShowAddMessage(ex.Message, error: true);
+            }
+            finally
+            {
+                _adding = false;
+                AddButton.IsEnabled = AddResults.SelectedItem is AddResult;
+            }
+        }
+
+        private void ShowAddPreview()
+        {
+            var item = AddResults.SelectedItem as AddResult;
+            AddPreview.Source = item?.Thumb;
+            AddPreviewText.IsVisible = item?.Thumb == null;
+            AddPreviewText.Text = item == null ? "Select a card to see it larger" : "Loading picture...";
+        }
+
+        private async Task LoadThumbsAsync(List<AddResult> items, int version)
+        {
+            _pictures ??= new CardPictures(Http);
+            foreach (var item in items.Take(60).OrderBy(i => i == AddResults.SelectedItem ? 0 : 1))
+            {
+                if (version != _addSearchVersion || !AddOverlay.IsVisible) return;
+                if (item.Thumb != null) continue;
+                await LoadThumbAsync(item);
+            }
+        }
+
+        private async Task LoadThumbAsync(AddResult item)
+        {
+            _pictures ??= new CardPictures(Http);
+            var bytes = await _pictures.GetAsync(item.Card);
+            if (bytes == null || item.Thumb != null)
+                return;
+            try
+            {
+                item.Thumb = await Task.Run(() =>
+                {
+                    using var ms = new MemoryStream(bytes);
+                    return Bitmap.DecodeToWidth(ms, 460);
+                });
+            }
+            catch
+            {
+            }
+        }
+
+        private void ShowAddMessage(string text, bool error)
+        {
+            AddMessage.Text = text;
+            AddMessage.Foreground = new SolidColorBrush(Color.Parse(error ? "#F08080" : "#8FD18F"));
         }
 
         private static DateTime? ParseDate(string text)

@@ -106,6 +106,23 @@ namespace PlutoPrice_Updater
             return builder;
         }
 
+        private static void UpdateCardDatabase()
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("PlutoPriceUpdater/1.0 (+https://github.com/ProfessorShroom/PlutoPriceUpdater)");
+            CardDatabase.UpdateAsync(http, Log, force: true).GetAwaiter().GetResult();
+
+            using var db = CardDatabase.TryOpen();
+            if (db == null)
+            {
+                Log("No card database available.");
+                return;
+            }
+            var counts = db.Counts();
+            Log($"Card database ({db.Path}), built {db.BuiltAt:yyyy-MM-dd HH:mm} UTC: " +
+                $"{counts["cm_products"]} Cardmarket cards, {counts["tcg_products"]} TCGplayer cards, {counts["links"]} links between them.");
+        }
+
         private static void RunCli(string[] args)
         {
             var config = AppConfig.Load();
@@ -162,6 +179,13 @@ namespace PlutoPrice_Updater
                     if (gameOverride is null)
                         Log($"Unrecognised game \"{args[i + 1]}\" for /g (use m, p or y) - using {config.DefaultGame.DisplayName()}.");
                 }
+            }
+
+            if (args.Any(a => a.Equals("/carddb", StringComparison.OrdinalIgnoreCase)))
+            {
+                UpdateCardDatabase();
+                if (string.IsNullOrWhiteSpace(file) && string.IsNullOrWhiteSpace(dir))
+                    return;
             }
 
             var updater = new PriceUpdater(Log, config, currencyMode, null, gameOverride, embedImagesOverride, priceSourceOverride);
