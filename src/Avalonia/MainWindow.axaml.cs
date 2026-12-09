@@ -103,7 +103,7 @@ namespace PlutoPrice_Updater
 
             CloseButton.Click += (_, __) => Close();
 
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            if (UpdateInstaller.CanCheck)
             {
                 _ = CheckForUpdateAsync();
             }
@@ -136,14 +136,14 @@ namespace PlutoPrice_Updater
             Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
                 _update = update;
-                if (UpdateInstaller.IsInstalled)
+                if (UpdateInstaller.CanInstall(update))
                 {
                     AppendLog($"Update available: v{update.Label} - click the version link at the bottom to install it.");
                     VersionLink.Content = $"Version {DisplayVersion}  (v{update.Label} available - click to update)";
                 }
                 else
                 {
-                    AppendLog($"Update available: v{update.Label} - {update.PortableUrl}");
+                    AppendLog($"Update available: v{update.Label} - {UpdateInstaller.ManualDownloadUrl(update)}");
                     VersionLink.Content = $"Version {DisplayVersion}  (v{update.Label} available - click to download)";
                 }
             });
@@ -161,9 +161,9 @@ namespace PlutoPrice_Updater
                 return;
             }
 
-            if (!UpdateInstaller.IsInstalled)
+            if (!UpdateInstaller.CanInstall(_update))
             {
-                OpenUrl(_update.PortableUrl);
+                OpenUrl(UpdateInstaller.ManualDownloadUrl(_update));
                 return;
             }
 
@@ -187,7 +187,7 @@ namespace PlutoPrice_Updater
             catch (Exception ex)
             {
                 AppendLog("Couldn't install the update: " + ex.Message);
-                AppendLog($"You can download it yourself from {_update.DownloadUrl}");
+                AppendLog($"You can download it yourself from {(OperatingSystem.IsMacOS() ? UpdateInstaller.ManualDownloadUrl(_update) : _update.DownloadUrl)}");
                 VersionLink.Content = $"v{_update.Label} available - click to try the update again";
                 _installingUpdate = false;
                 StartButton.IsEnabled = true;

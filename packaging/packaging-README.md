@@ -30,10 +30,25 @@ on System.Windows.Forms, which forces the whole project onto the
 `net10.0-windows` target framework and makes a Linux build impossible.
 Instead, `Core/UpdateChecker.cs` is a small dependency-free class that reads
 the same `update.xml` (now at the repo root) format over plain HTTP and
-compares versions. The behaviour is different from before: it no longer
-silently downloads and replaces the running executable, it just shows a
-"new version available" link in the GUI that opens the download page. `release-windows.yml` sets the version in `update.xml` on `main` once
-the new exe has been uploaded, so it does not need to be bumped by hand.
+compares versions. `release-windows.yml` sets the version in `update.xml` on `main` once
+the new files have been uploaded, so it does not need to be bumped by hand.
+
+## macOS
+
+`packaging/macos/build-app.sh <osx-arm64|osx-x64> [output-dir]` runs on a Mac. It publishes the app unbundled (`-p:PublishSingleFile=false`, so every native library can be signed), builds `PlutoPrice Updater.app` with `packaging/macos/Info.plist` and an `AppIcon.icns` made from `src/Avalonia/Assets/app-icon.png`, signs it and zips it with `ditto` as `PlutoPriceUpdater-macOS-arm64.zip` or `-x64.zip`. The app needs macOS 14 or later (`LSMinimumSystemVersion`).
+
+Signing:
+- **No secrets:** every Mach-O file and then the bundle get an ad-hoc signature (`codesign --sign -`). Apple Silicon won't run unsigned code, and an ad-hoc signature also stops macOS calling the downloaded app "damaged". Users still see Gatekeeper's "not opened" warning once and use **Open Anyway** in Privacy & Security.
+- **Developer ID:** set the repository secrets `MACOS_CERTIFICATE` (the Developer ID Application certificate as a base64 .p12), `MACOS_CERTIFICATE_PASSWORD` and `MACOS_SIGNING_IDENTITY` (e.g. `Developer ID Application: Name (TEAMID)`). The workflow imports the certificate into a temporary keychain and signs with the hardened runtime, a timestamp and `packaging/macos/entitlements.plist` (JIT and unsigned executable memory for .NET, library validation off for the bundled native libraries).
+- **Notarisation:** also set `APPLE_ID`, `APPLE_TEAM_ID` and `APPLE_APP_PASSWORD` (an app-specific password). The zip is sent to `notarytool`, the ticket is stapled to the app and it's zipped again, so it opens with no warning at all.
+
+`release-macos.yml` builds both architectures on `macos-latest`. Run it by hand (Actions → Release macOS Build) to get the zips as workflow artifacts without releasing anything. On a version tag, `release-windows.yml` calls it after the Windows build, and it uploads both zips to the release with `gh release upload`.
+
+### Updating
+
+`update.xml` has `<macArm64Url>` and `<macX64Url>`. `scripts/update_xml.py --mac` writes them, and the release workflow only passes `--mac` when the macOS build succeeded, so a failed Mac build never points Macs at a missing file. Windows copies ignore them.
+
+A copy running from inside a `.app` checks for updates like the Windows installer does. Clicking the version link downloads the zip for the Mac's architecture into a hidden folder next to the app, unpacks it with `ditto`, checks it with `codesign --verify --deep --strict`, then starts a small shell script and quits. The script waits for the app to exit, swaps the new app in (putting the old one back if the move fails), and reopens it. Files the app downloads itself don't get the quarantine flag, so updates don't trigger Gatekeeper. If the app's folder isn't writable, it says so and the link opens the download instead. The crash log goes to the config folder on a Mac, because writing inside the `.app` would break its signature.
 
 ## Linux (raw binary, no packaging)
 

@@ -49,6 +49,8 @@ namespace PlutoPrice_Updater.Core
 
         public int ExpansionId { get; init; }
 
+        public bool OnlyEdition { get; init; }
+
         public string ImageSetCode { get; init; } = "";
 
         public bool CodeUncertain => SetCode.Contains(" / ", StringComparison.Ordinal);
@@ -130,7 +132,9 @@ namespace PlutoPrice_Updater.Core
                 };
                 string rarity = game == GameType.Pokemon ? FirstOf(cmRarity, tcgRarity) : FirstOf(tcgRarity, cmRarity);
 
-                foreach (var (edition, suffix) in Printings(game, variant, printings))
+                var editions = Printings(game, variant, printings).ToList();
+                bool onlyEdition = game == GameType.YuGiOh && editions.Count == 1 && editions[0].Edition.Length > 0;
+                foreach (var (edition, suffix) in editions)
                 {
                     string fullRarity = suffix.Length > 0 && rarity.Length > 0 ? $"{rarity} ({suffix})" : FirstOf(rarity, suffix);
                     if (!seen.Add((cmId, edition, fullRarity)))
@@ -140,7 +144,8 @@ namespace PlutoPrice_Updater.Core
                     found.Add((new CardPrinting(game, cmId, tcgId, cmName, setName, setCode, fullRarity, edition, released, confidence)
                     {
                         ImageSetCode = imageCode,
-                        ExpansionId = r.GetInt32(16)
+                        ExpansionId = r.GetInt32(16),
+                        OnlyEdition = onlyEdition
                     }, rank));
                 }
             }
@@ -164,12 +169,15 @@ namespace PlutoPrice_Updater.Core
                     string abbreviation = tr.GetString(6);
                     var printings = (tr.IsDBNull(7) ? "" : tr.GetString(7)).Split('|', StringSplitOptions.RemoveEmptyEntries);
                     string setCode = game == GameType.Pokemon && abbreviation.Length > 0 ? $"{abbreviation} {number.Split('/')[0]}" : number;
-                    foreach (var (edition, suffix) in TcgOnlyPrintings(game, printings))
+                    var editions = TcgOnlyPrintings(game, printings).ToList();
+                    bool onlyEdition = game == GameType.YuGiOh && editions.Count == 1 && editions[0].Edition.Length > 0;
+                    foreach (var (edition, suffix) in editions)
                     {
                         string fullRarity = suffix.Length > 0 && rarity.Length > 0 ? $"{rarity} ({suffix})" : FirstOf(rarity, suffix);
                         found.Add((new CardPrinting(game, 0, tcgId, name, set, setCode, fullRarity, edition, released, null)
                         {
-                            ImageSetCode = setCode
+                            ImageSetCode = setCode,
+                            OnlyEdition = onlyEdition
                         }, 3));
                     }
                 }
@@ -186,6 +194,53 @@ namespace PlutoPrice_Updater.Core
                 .OrderBy(p => p.ReleaseDate == null).ThenBy(p => p.ReleaseDate)
                 .Take(limit)
                 .ToList();
+        }
+
+        public static readonly IReadOnlyList<string> PrintingEditions = new[] { "1st Edition", "LIMITED EDITION", "Unlimited" };
+
+        public static IReadOnlyList<string>? EditionsFor(this CardDatabase db, GameType game, int? cardmarketId, int? tcgplayerId,
+            string setCode, string rarity, string editionWanted)
+        {
+            if (game == GameType.MTG)
+                return null;
+
+            int? product = tcgplayerId is > 0 ? tcgplayerId : null;
+            if (product == null && cardmarketId is > 0)
+            {
+                var row = new TcgRow(0, game, cardmarketId.Value, "", setCode, rarity, "", "", editionWanted, null);
+                product = TcgPlayerSource.PickLink(row, db.TcgplayerLinks(game, cardmarketId.Value))?.ProductId;
+            }
+            if (product == null)
+                return null;
+
+            using var cmd = db.Connection.CreateCommand();
+            cmd.CommandText = "SELECT printing FROM tcg_printings WHERE product_id = $id";
+            cmd.Parameters.AddWithValue("$id", product.Value);
+            var printings = new List<string>();
+            using (var r = cmd.ExecuteReader())
+                while (r.Read())
+                    printings.Add(r.GetString(0));
+            if (printings.Count == 0)
+                return null;
+
+            var editions = new HashSet<string>(StringComparer.Ordinal);
+            if (game == GameType.YuGiOh)
+            {
+                foreach (var (edition, _) in Printings(game, "", printings.ToArray()))
+                    if (edition.Length > 0)
+                        editions.Add(edition);
+                if (editions.Count == 0)
+                    return null;
+            }
+            else
+            {
+                bool first = printings.Any(p => p.StartsWith("1st Edition", StringComparison.Ordinal));
+                if (first)
+                    editions.Add("1st Edition");
+                if (first && printings.Any(p => !p.StartsWith("1st Edition", StringComparison.Ordinal)))
+                    editions.Add("Unlimited");
+            }
+            return PrintingEditions.Where(editions.Contains).ToList();
         }
 
         public static string Fold(string? text)

@@ -75,7 +75,7 @@ def render(versions):
 
 def main():
     with open("CHANGELOG.md", encoding="utf-8") as file:
-        versions = [v for v in parse(file.read()) if not re.search(r"\db\d+$", v["name"])]
+        versions = [v for v in parse(file.read()) if not re.search(r"\db\d+$", v["name"]) and v["name"].lower() != "unreleased"]
     if not versions or not versions[0]["notes"]:
         sys.exit("CHANGELOG.md doesn't have any versions in it")
     with open("README.md", encoding="utf-8", newline="") as file:

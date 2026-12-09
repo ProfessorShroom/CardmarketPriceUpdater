@@ -31,6 +31,19 @@ namespace PlutoPrice_Updater.Core
         LinkConfidence Confidence,
         string Source);
 
+    public sealed record TcgplayerLink(
+        int ProductId,
+        int? GroupId,
+        string SetName,
+        string Number,
+        string Variant,
+        LinkConfidence Confidence,
+        bool InExpansionGroup,
+        string GroupName,
+        string ReleaseDate,
+        string Rarity,
+        IReadOnlyList<string> Printings);
+
     public sealed record CardmarketCard(
         int CardmarketId,
         GameType Game,
@@ -305,6 +318,43 @@ namespace PlutoPrice_Updater.Core
                     rows.Add((r.GetInt32(0), r.GetString(1), r.GetInt32(2), r.GetString(3), r.GetString(4), r.GetString(5)));
             }
             return rows.Select(x => new CardmarketCard(x.Id, game, x.Name, x.Exp, x.ExpName, x.Number, x.Rarity, Links(x.Id))).ToList();
+        }
+
+        public IReadOnlyList<TcgplayerLink> TcgplayerLinks(GameType game, int cardmarketId)
+        {
+            using var cmd = _conn.CreateCommand();
+            cmd.CommandText = """
+                SELECT l.tcgplayer_id, t.group_id, COALESCE(t.set_name, ''), COALESCE(t.number, ''), l.variant, l.confidence,
+                       e.tcg_group_id IS NOT NULL AND e.tcg_group_id = t.group_id, COALESCE(g.name, ''), COALESCE(t.release_date, ''),
+                       COALESCE(t.rarity, ''), (SELECT group_concat(printing, '|') FROM tcg_printings pr WHERE pr.product_id = l.tcgplayer_id)
+                FROM links l
+                JOIN cm_products c ON c.product_id = l.cardmarket_id
+                LEFT JOIN cm_expansions e ON e.expansion_id = c.expansion_id
+                LEFT JOIN tcg_products t ON t.product_id = l.tcgplayer_id
+                LEFT JOIN tcg_groups g ON g.group_id = t.group_id
+                WHERE l.cardmarket_id = $id AND l.game = $game
+                """;
+            cmd.Parameters.AddWithValue("$id", cardmarketId);
+            cmd.Parameters.AddWithValue("$game", game.ToString());
+
+            var links = new List<TcgplayerLink>();
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+                links.Add(new TcgplayerLink(
+                    r.GetInt32(0), r.IsDBNull(1) ? null : r.GetInt32(1), r.GetString(2), r.GetString(3), r.GetString(4),
+                    Enum.TryParse<LinkConfidence>(r.GetString(5), out var c) ? c : LinkConfidence.Version,
+                    !r.IsDBNull(6) && r.GetInt64(6) != 0, r.GetString(7), r.GetString(8), r.GetString(9),
+                    r.IsDBNull(10) ? Array.Empty<string>() : r.GetString(10).Split('|', StringSplitOptions.RemoveEmptyEntries)));
+            return links;
+        }
+
+        public (int? GroupId, string SetName)? TcgplayerProduct(int productId)
+        {
+            using var cmd = _conn.CreateCommand();
+            cmd.CommandText = "SELECT group_id, set_name FROM tcg_products WHERE product_id = $id";
+            cmd.Parameters.AddWithValue("$id", productId);
+            using var r = cmd.ExecuteReader();
+            return r.Read() ? (r.IsDBNull(0) ? null : r.GetInt32(0), r.GetString(1)) : null;
         }
 
         private List<CardLink> Links(int cardmarketId)

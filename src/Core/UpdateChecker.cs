@@ -10,9 +10,15 @@ using System.Xml.Linq;
 namespace PlutoPrice_Updater.Core
 {
     // Beta is the beta number (3 for 5.2.0.0b3), or null for a full release.
-    public record UpdateInfo(Version Version, int? Beta, string DownloadUrl, string PortableUrl, string ChangelogUrl, bool Mandatory)
+    public record UpdateInfo(Version Version, int? Beta, string DownloadUrl, string PortableUrl, string ChangelogUrl, bool Mandatory,
+        string? MacArm64Url = null, string? MacX64Url = null)
     {
         public string Label => Version.ToString(4) + (Beta is { } b ? $"b{b}" : "");
+
+        public string? MacUrl =>
+            System.Runtime.InteropServices.RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.Architecture.Arm64
+                ? MacArm64Url ?? MacX64Url
+                : MacX64Url;
 
         public bool IsNewerThan(Version version, int? beta) => UpdateChecker.Compare(Version, Beta, version, beta) > 0;
     }
@@ -76,11 +82,14 @@ namespace PlutoPrice_Updater.Core
                 string? portable = item.Element("portableUrl")?.Value;
                 string? changelog = item.Element("changelog")?.Value;
                 bool mandatory = bool.TryParse(item.Element("mandatory")?.Value, out var m) && m;
+                string? macArm64 = item.Element("macArm64Url")?.Value;
+                string? macX64 = item.Element("macX64Url")?.Value;
 
                 if (versionText is null || url is null) return null;
                 if (!TryParse(versionText, out var remoteVersion, out var remoteBeta)) return null;
 
-                var update = new UpdateInfo(remoteVersion, remoteBeta, url, string.IsNullOrWhiteSpace(portable) ? url : portable, changelog ?? string.Empty, mandatory);
+                var update = new UpdateInfo(remoteVersion, remoteBeta, url, string.IsNullOrWhiteSpace(portable) ? url : portable, changelog ?? string.Empty, mandatory,
+                    string.IsNullOrWhiteSpace(macArm64) ? null : macArm64.Trim(), string.IsNullOrWhiteSpace(macX64) ? null : macX64.Trim());
                 return update.IsNewerThan(currentVersion, currentBeta) ? update : null;
             }
             catch

@@ -21,6 +21,7 @@ namespace PlutoPrice_Updater.Tools.Screenshot
             string pricesOutput = Path.GetFullPath(args.Length > 0 ? args[0] : "images/plutoPriceUpdater.png");
             string collectionOutput = Path.GetFullPath(args.Length > 1 ? args[1] : "images/plutoPriceUpdaterCollection.png");
             string template = Path.GetFullPath(args.Length > 2 ? args[2] : "Template.ods");
+            string addCardOutput = Path.GetFullPath(args.Length > 3 ? args[3] : "images/plutoPriceUpdaterAddCard.png");
 
             AppBuilder.Configure<App>()
                 .UseSkia()
@@ -52,6 +53,22 @@ namespace PlutoPrice_Updater.Tools.Screenshot
             Pump();
             Capture(window, collectionOutput);
 
+            string copyDir = Path.Combine(Path.GetTempPath(), "PlutoPriceUpdaterScreenshot-" + Guid.NewGuid().ToString("N")[..8]);
+            Directory.CreateDirectory(copyDir);
+            string copy = Path.Combine(copyDir, "My Collection.ods");
+            File.Copy(template, copy);
+            try
+            {
+                Wait(collection.LoadAsync(copy));
+                Wait(collection.ShowAddCardSearchAsync(PlutoPrice_Updater.Core.GameType.YuGiOh, "red-eyes black dragon lob", "LOB-070"));
+                Pump();
+                Capture(window, addCardOutput);
+            }
+            finally
+            {
+                try { Directory.Delete(copyDir, true); } catch { }
+            }
+
             Environment.Exit(0);
             return 0;
         }
@@ -60,6 +77,16 @@ namespace PlutoPrice_Updater.Tools.Screenshot
         {
             tabs.SelectedItem = tabs.Items.OfType<TabItem>().FirstOrDefault(t => (t.Header as string) == header)
                 ?? throw new InvalidOperationException($"Tab \"{header}\" not found.");
+        }
+
+        private static void Wait(Task task)
+        {
+            while (!task.IsCompleted)
+            {
+                Dispatcher.UIThread.RunJobs();
+                Thread.Sleep(50);
+            }
+            task.GetAwaiter().GetResult();
         }
 
         private static void Pump()

@@ -166,6 +166,55 @@ namespace PlutoPrice_Updater.Core
             return added;
         }
 
+        public static void RemoveCard(string path, CardEntry card, int backupRetentionCount, Action<string>? log = null)
+        {
+            Modify(path, card, backupRetentionCount, log, (ws, _) =>
+            {
+                var header = CollectionReader.FindHeader(ws)
+                    ?? throw new InvalidDataException("Could not find the column headers in the spreadsheet.");
+                CardRows.Remove(ws, header, card.Row);
+                log?.Invoke($"Removed {(card.Name.Length > 0 ? card.Name + " " : "")}({card.SetCode}) from row {card.Row}; the cards below moved up a row.");
+                return card;
+            });
+        }
+
+        public const string TemplateResource = "PlutoPrice_Updater.Core.Template.ods";
+
+        public static void CreateCollection(string path)
+        {
+            using var stream = typeof(CollectionWriter).Assembly.GetManifestResourceStream(TemplateResource)
+                ?? throw new InvalidOperationException("The template spreadsheet is missing from this build.");
+            using var buffer = new MemoryStream();
+            stream.CopyTo(buffer);
+
+            var ods = OdsWorkbook.Load(buffer.ToArray());
+            ISheet ws = ods.FirstSheet;
+            var header = CollectionReader.FindHeader(ws)
+                ?? throw new InvalidDataException("The template spreadsheet has no column headers.");
+            CardRows.ClearAll(ws, header);
+            SheetStamp.Remove(ws, header);
+            ods.RenameFirstSheet(SheetName(Path.GetFileNameWithoutExtension(path)));
+
+            string temp = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".ods");
+            try
+            {
+                ods.Save(temp);
+                File.Copy(temp, path, true);
+            }
+            finally
+            {
+                try { File.Delete(temp); } catch { }
+            }
+        }
+
+        public static string SheetName(string fileName)
+        {
+            var name = new string(fileName.Where(ch => !"[]*?:/\\'".Contains(ch) && !char.IsControl(ch)).ToArray()).Trim();
+            if (name.Length > 31)
+                name = name[..31].Trim();
+            return name.Length == 0 ? "Collection" : name;
+        }
+
         public static bool IsSamePrinting(CardPrinting card, int? cardmarketId, int? tcgplayerId, string editionWanted, string rarity)
         {
             string wanted = editionWanted.Trim();
@@ -173,7 +222,7 @@ namespace PlutoPrice_Updater.Core
                 ? cardmarketId is { } cm && (cm == card.CardmarketId || card.OtherCardmarketIds.Contains(cm))
                 : tcgplayerId != null && tcgplayerId == card.TcgplayerId;
             return sameProduct
-                   && (wanted.Length == 0 || card.EditionWanted.Length == 0
+                   && (wanted.Length == 0 || card.EditionWanted.Length == 0 || card.OnlyEdition
                        || wanted.Equals(card.EditionWanted, StringComparison.OrdinalIgnoreCase))
                    && rarity.Contains("Reverse", StringComparison.OrdinalIgnoreCase) == card.Rarity.Contains("Reverse", StringComparison.OrdinalIgnoreCase);
         }
@@ -268,6 +317,69 @@ namespace PlutoPrice_Updater.Core
                     throw new IOException(
                         $"{name} looks like it's open in LibreOffice or Excel. Close it there first so your change isn't overwritten. " +
                         $"(If it isn't open, delete the leftover lock file: {lockPath})");
+            }
+        }
+    }
+
+    internal static class CardRows
+    {
+        private static readonly string[] IdentityKeys = { "pid", "tcgid", "setcode", "name", "setname" };
+
+        public static int LastColumn(CollectionReader.HeaderInfo header) => header.Cols.Values.Max();
+
+        public static int LastCardRow(ISheet ws, CollectionReader.HeaderInfo header)
+        {
+            var identity = IdentityKeys.Select(k => header.Cols.TryGetValue(k, out int c) ? c : -1).Where(c => c != -1).ToArray();
+            int last = header.Row;
+            for (int r = header.Row + 1; r <= ws.LastRow; r++)
+                if (identity.Any(c => ws.GetText(r, c).Trim().Length > 0))
+                    last = r;
+            return last;
+        }
+
+        public static void Remove(ISheet ws, CollectionReader.HeaderInfo header, int row)
+        {
+            int last = LastCardRow(ws, header);
+            if (row <= header.Row || row > last)
+                throw new InvalidOperationException($"Row {row} isn't a card in this spreadsheet.");
+
+            var columns = CardColumns(ws, header, last);
+            for (int r = row; r < last; r++)
+                foreach (int c in columns)
+                    ws.CopyCell(r + 1, c, r, c);
+            ClearRow(ws, last, columns);
+        }
+
+        public static void ClearAll(ISheet ws, CollectionReader.HeaderInfo header)
+        {
+            int last = LastCardRow(ws, header);
+            var columns = CardColumns(ws, header, last);
+            for (int r = header.Row + 1; r <= last; r++)
+                ClearRow(ws, r, columns);
+        }
+
+        private static List<int> CardColumns(ISheet ws, CollectionReader.HeaderInfo header, int last)
+        {
+            int rows = last - header.Row;
+            var columns = new List<int>();
+            for (int c = 1; c <= LastColumn(header); c++)
+            {
+                int formulas = 0;
+                for (int r = header.Row + 1; r <= last; r++)
+                    if (ws.HasFormula(r, c))
+                        formulas++;
+                if (rows == 0 || formulas * 5 < rows * 4)
+                    columns.Add(c);
+            }
+            return columns;
+        }
+
+        private static void ClearRow(ISheet ws, int row, IEnumerable<int> columns)
+        {
+            foreach (int c in columns)
+            {
+                ws.RemoveImage(row, c);
+                ws.Clear(row, c);
             }
         }
     }

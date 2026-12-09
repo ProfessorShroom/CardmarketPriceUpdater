@@ -26,14 +26,26 @@ def download_base(version, beta):
     return f"{REPO}/releases/download/v{version}/"
 
 
-def set_urls(xml, base):
+MAC_FILES = {"macArm64Url": "PlutoPriceUpdater-macOS-arm64.zip", "macX64Url": "PlutoPriceUpdater-macOS-x64.zip"}
+
+
+def set_element(xml, name, value, after):
+    if value is None:
+        return re.sub(rf"\s*<{name}>[^<]*</{name}>", "", xml)
+    if f"<{name}>" in xml:
+        return re.sub(rf"<{name}>[^<]*</{name}>", f"<{name}>{value}</{name}>", xml)
+    return re.sub(rf"(\s*)(<{after}>[^<]*</{after}>)", rf"\1\2\1<{name}>{value}</{name}>", xml, count=1)
+
+
+def set_urls(xml, base, mac):
     installer = base + "PlutoPriceUpdater-Setup.exe"
     portable = base + "PlutoPriceUpdater.exe"
     xml = re.sub(r"<url>[^<]*</url>", f"<url>{installer}</url>", xml)
-    if "<portableUrl>" in xml:
-        xml = re.sub(r"<portableUrl>[^<]*</portableUrl>", f"<portableUrl>{portable}</portableUrl>", xml)
-    else:
-        xml = re.sub(r"(\s*)(<url>[^<]*</url>)", rf"\1\2\1<portableUrl>{portable}</portableUrl>", xml, count=1)
+    xml = set_element(xml, "portableUrl", portable, "url")
+    previous = "portableUrl"
+    for name, file in MAC_FILES.items():
+        xml = set_element(xml, name, base + file if mac else None, previous)
+        previous = name
     return xml
 
 
@@ -53,7 +65,9 @@ def rank(parsed):
 
 
 def main():
-    version = sys.argv[1].removeprefix("v")
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    mac = "--mac" in sys.argv[1:]
+    version = args[0].removeprefix("v")
     parsed = parse(version)
     if not parsed:
         sys.exit(f"'{version}' isn't a release or beta version")
@@ -84,7 +98,7 @@ def main():
         sys.exit(f"The app was built as {built or 'unknown'} but the tag is {version}, not updating {path}")
 
     with open(path, "w", encoding="utf-8", newline="") as file:
-        file.write(set_urls(xml.replace(current[0], f"<version>{version}</version>"), download_base(version, beta)))
+        file.write(set_urls(xml.replace(current[0], f"<version>{version}</version>"), download_base(version, beta), mac))
     print(f"{path} set to {version}")
 
 

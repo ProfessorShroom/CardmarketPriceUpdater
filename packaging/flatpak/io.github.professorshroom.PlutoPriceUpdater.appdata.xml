@@ -32,6 +32,26 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="5.4.0.0" date="2026-12-09">
+      <description>
+        <ul>
+          <li>Mac version: each release has PlutoPriceUpdater-macOS-arm64.zip for Apple Silicon Macs and PlutoPriceUpdater-macOS-x64.zip for Intel Macs (macOS 14 or later). Drag the app into Applications; the first time, macOS asks you to allow it in System Settings → Privacy &amp; Security. It updates itself like the Windows installer: click the version link when a new version is out and it downloads the update, checks its signature, replaces itself and reopens.</li>
+          <li>New Collection on the Collection tab: choose where to save it, and you get an empty collection spreadsheet with all the columns, totals and formatting of Template.ods, ready for + Add card. No need to download the template.</li>
+          <li>Remove a card from your collection: select it on the Collection tab and press Remove from collection. Its row is deleted, the cards below move up a row (with their prices and pictures), and the totals update. A backup is made first.</li>
+          <li>Update Prices writes which version of PlutoPrice Updater it ran with into the spreadsheet, under an "Updated With" label below the summary cells (Remaining Cards, % of Cards Owned...). Move the label anywhere you like: the version is always written in the cell below it. The log starts with the version too.</li>
+          <li>The Collection tab's Edition list and quick buttons only offer the editions a card was really printed in (1st Edition, LIMITED EDITION, Unlimited), going by the card database: Dark Beginning 1 only offers Unlimited, and modern Pokémon cards offer neither 1st Edition nor Unlimited. ✔, ✖ and the PSA grades are always there, and so is whatever the row already says. Hover over the list to see what the database says. Without the card database every edition is offered as before.</li>
+          <li>The card database can be corrected by hand: pairs of Cardmarket and TCGplayer IDs that have been checked are kept in the repository and override the database's own guesses. The first ones fix Dark Magician Girl LDS3-EN082 (Red/Blue) and MP24-EN009/EN053, Red-Eyes Black Dragon RP01-EN011 and Black Rose Dragon CSOC-EN039 (Ghost Rare), the Hidden Fates Eevees 48 and 49 and the regular and Pokémon Center Eevee SVP 173 (which TCGdex had swapped), and link promos that weren't linked before (RDS-ENSE2, BPT-005, PCJ-EN001, LEDU-EN000, NKC1-EN002, and Eevee promos, World Championship deck cards and Prize Pack cards).</li>
+          <li>Update Prices matches cards to TCGplayer using the card database, in the app and on the CLI, so new cards are matched straight away instead of by searching TCGplayer. It only trusts a link when the database is sure of it and it agrees with the row's Set Code and Rarity (and special foils like Cosmos or Cracked Ice). Otherwise a card matched before keeps its old match, and the database's guess is used only for cards that have never been matched. A TCGplayer ID in the sheet always wins. Where the database knows several TCGplayer products for a card, it picks the one matching the row's set code, rarity, edition (1st Edition), Reverse Holo, stamp or etched finish.</li>
+          <li>Magic: The Gathering cards are matched to TCGplayer much faster the first time: the card database now knows which TCGplayer set each card is in (from Scryfall), so there's no need to search every set. A Template.ods with an empty cache went from 16 to 3 seconds.</li>
+          <li>The README is reorganised: a short Getting started at the top, and everything else under Advanced in sections you can open, plus a new screenshot of Add card (also on the website).</li>
+          <li>The card database links Yu-Gi-Oh! cards that Cardmarket and TCGplayer call by different names, by their set code. For example Cardmarket's "Black Dragon's Chick" is TCGplayer's "Red-Eyes B. Chick", so SOD-EN017, SD1-EN007, DR3-EN017 and SDDC-EN007 are now linked, and so are 82 other cards.</li>
+          <li>Update Prices downloads the card database the first time and when it's a week old, so CLI and server runs get the same matching and Cardmarket pictures as the app.</li>
+          <li>Pictures that are no longer used are dropped from .ods files when they're saved, instead of staying inside the file.</li>
+          <li>Add card marks a card as already in the spreadsheet as soon as you've added it, instead of only after closing and reopening Add card.</li>
+          <li>Add card marks a Yu-Gi-Oh! card as already in the spreadsheet when TCGplayer only has one edition of it, even if the row's Edition Wanted says another (Dark Beginning 1 is only Unlimited, so a 1st Edition DB1-EN126 row is the same card).</li>
+        </ul>
+      </description>
+    </release>
     <release version="5.3.0.0" date="2026-12-08">
       <description>
         <ul>

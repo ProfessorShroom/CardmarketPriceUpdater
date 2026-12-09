@@ -82,6 +82,7 @@ namespace PlutoPrice_Updater.Core
         public void Run(string workbookPath, int? onlyRow = null)
         {
             ExcelPackage.License.SetNonCommercialPersonal("Charlie Howard");
+            Log($"PlutoPrice Updater {AppVersion.Current}");
             Log($"File: {workbookPath}");
             Log("Starting...");
 
@@ -175,6 +176,12 @@ namespace PlutoPrice_Updater.Core
                     Log("Condition column found - prices are scaled by condition (" +
                         string.Join(", ", Enum.GetValues<CardCondition>().Select(c => $"{c} {CardConditions.Multiplier(c, _conditionPercentages) * 100:0.#}%")) + ").");
 
+                if (rows.Count > 0 && (_priceSource == PriceSource.TCGplayer || (imgCol != -1 && setCol != -1 && _embedImages)))
+                    CardDatabase.UpdateAsync(http, _log).Wait();
+                using var cardDb = CardDatabase.TryOpen();
+                if (cardDb == null && rows.Count > 0)
+                    Log("No card database - matching cards to TCGplayer and finding pictures the slower way.");
+
                 var maps = new Dictionary<GameType, Dictionary<int, decimal>>();
                 var holoMaps = new Dictionary<GameType, Dictionary<int, decimal>>();
                 foreach (var game in rows.Select(x => x.Game).Distinct())
@@ -252,7 +259,7 @@ namespace PlutoPrice_Updater.Core
                         var withPrices = tcgRows
                             .Select(t => t with { CardmarketPrice = TryCardmarket(t.Game, t.CardmarketId, t.Rarity, out var eur) ? eur : null })
                             .ToList();
-                        tcgPrices = new TcgPlayerSource(http, _log, _maxRetries, _retryDelaySeconds)
+                        tcgPrices = new TcgPlayerSource(http, _log, _maxRetries, _retryDelaySeconds, cardDb)
                             .GetPricesAsync(withPrices, tcgProductIds).Result;
                     }
                     catch (Exception ex)
@@ -345,7 +352,6 @@ namespace PlutoPrice_Updater.Core
                 if (imgCol != -1 && setCol != -1 && _embedImages)
                 {
                     var images = new CardImageProvider(http, _log);
-                    using var cardDb = CardDatabase.TryOpen();
                     int added = 0, alreadyThere = 0, fromTcgImages = 0;
 
                     foreach (var (r, pid, game, setCode) in rows)
@@ -378,6 +384,16 @@ namespace PlutoPrice_Updater.Core
                     }
 
                     Log($"Images: {added} added ({fromTcgImages} from TCGplayer, {added - fromTcgImages} from Cardmarket), {alreadyThere} already in the sheet.");
+                }
+
+                try
+                {
+                    var (stampRow, stampCol) = SheetStamp.Write(ws, header!);
+                    Log($"Wrote \"{SheetStamp.Text}\" to row {stampRow}, column {stampCol}.");
+                }
+                catch (Exception ex)
+                {
+                    Log($"Could not write the version to the sheet: {ex.Message}");
                 }
 
                 if (ods != null) ods.Save(temp);

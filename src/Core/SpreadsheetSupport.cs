@@ -28,6 +28,9 @@ namespace PlutoPrice_Updater.Core
         byte[]? GetImage(int row, int col);
         void Clear(int row, int col);
         bool HasFormula(int row, int col);
+        void CopyStyle(int fromRow, int fromCol, int toRow, int toCol);
+        void CopyCell(int fromRow, int fromCol, int toRow, int toCol);
+        void RemoveImage(int row, int col);
     }
 
     internal static class XlsxFormulas
@@ -55,6 +58,42 @@ namespace PlutoPrice_Updater.Core
         public bool HasFormula(int row, int col) => !string.IsNullOrEmpty(_ws.Cells[row, col].Formula);
 
         public void SetWholeNumber(int row, int col, long value) => _ws.Cells[row, col].Value = value;
+
+        public void CopyStyle(int fromRow, int fromCol, int toRow, int toCol) =>
+            _ws.Cells[toRow, toCol].StyleID = _ws.Cells[fromRow, fromCol].StyleID;
+
+        public void CopyCell(int fromRow, int fromCol, int toRow, int toCol)
+        {
+            var source = _ws.Cells[fromRow, fromCol];
+            var target = _ws.Cells[toRow, toCol];
+            if (source.Value == null && string.IsNullOrEmpty(source.Formula))
+            {
+                target.Value = null;
+                target.StyleID = source.StyleID;
+            }
+            else
+            {
+                source.Copy(target);
+            }
+
+            RemoveImage(toRow, toCol);
+            foreach (var picture in _ws.Drawings.OfType<OfficeOpenXml.Drawing.ExcelPicture>()
+                         .Where(d => d.From.Row == fromRow - 1 && d.From.Column == fromCol - 1).ToList())
+            {
+                _ws.Row(toRow).Height = _ws.Row(fromRow).Height;
+                picture.SetPosition(toRow - 1, picture.From.RowOff / 9525, toCol - 1, picture.From.ColumnOff / 9525);
+            }
+        }
+
+        public void RemoveImage(int row, int col)
+        {
+            for (int i = _ws.Drawings.Count - 1; i >= 0; i--)
+            {
+                var d = _ws.Drawings[i];
+                if (d is OfficeOpenXml.Drawing.ExcelPicture && d.From.Row == row - 1 && d.From.Column == col - 1)
+                    _ws.Drawings.Remove(i);
+            }
+        }
 
         public void SetDate(int row, int col, DateTime value, string display)
         {
@@ -125,7 +164,43 @@ namespace PlutoPrice_Updater.Core
         private bool _imageStylesReady;
 
         public OdsSheet FirstSheet { get; }
-        public string FirstSheetName { get; }
+        public string FirstSheetName { get; private set; }
+        private string? _renamedFrom;
+
+        public void RenameFirstSheet(string name)
+        {
+            string old = FirstSheetName;
+            if (name.Length == 0 || name == old)
+                return;
+
+            string Quoted(string n) => "'" + n.Replace("'", "''") + "'";
+            string oldQuoted = Quoted(old), newQuoted = Quoted(name);
+            bool oldBare = old.All(ch => char.IsLetterOrDigit(ch) || ch == '_');
+
+            foreach (var el in _content.Descendants())
+            {
+                foreach (var attribute in el.Attributes())
+                {
+                    string v = attribute.Value;
+                    if (attribute.Name == Table + "name" && el.Name == Table + "table" && v == old)
+                    {
+                        attribute.Value = name;
+                        continue;
+                    }
+                    string changed = v.Replace("$" + oldQuoted + ".", "$" + newQuoted + ".", StringComparison.Ordinal)
+                                      .Replace(oldQuoted + ".", newQuoted + ".", StringComparison.Ordinal);
+                    if (oldBare)
+                        changed = System.Text.RegularExpressions.Regex.Replace(changed,
+                            @"(?<![\w'])(\$?)" + System.Text.RegularExpressions.Regex.Escape(old) + @"\.",
+                            m => m.Groups[1].Value + newQuoted + ".");
+                    if (changed != v)
+                        attribute.Value = changed;
+                }
+            }
+
+            _renamedFrom ??= old;
+            FirstSheetName = name;
+        }
 
         private OdsWorkbook(byte[] original, XDocument content)
         {
@@ -249,6 +324,28 @@ namespace PlutoPrice_Updater.Core
             }
         }
 
+        private HashSet<string> UnusedPictures(ZipArchive src)
+        {
+            var used = new HashSet<string>(_content.Descendants()
+                .Select(el => (string?)el.Attribute(XLink + "href"))
+                .Where(h => !string.IsNullOrEmpty(h))!, StringComparer.Ordinal);
+
+            var otherXml = new StringBuilder();
+            foreach (var e in src.Entries.Where(e => e.FullName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)
+                                                     && e.FullName != "content.xml" && e.FullName != "META-INF/manifest.xml"))
+            {
+                using var reader = new StreamReader(e.Open());
+                otherXml.Append(reader.ReadToEnd());
+            }
+            string other = otherXml.ToString();
+
+            return src.Entries
+                .Select(e => e.FullName)
+                .Where(n => n.StartsWith("Pictures/", StringComparison.Ordinal) && !n.EndsWith("/")
+                            && !used.Contains(n) && !other.Contains(n, StringComparison.Ordinal))
+                .ToHashSet(StringComparer.Ordinal);
+        }
+
         public void Save(string path)
         {
             ClearFormulaResults();
@@ -257,8 +354,12 @@ namespace PlutoPrice_Updater.Core
             using var outStream = new FileStream(path, FileMode.Create, FileAccess.Write);
             using var dst = new ZipArchive(outStream, ZipArchiveMode.Create);
 
+            var unused = UnusedPictures(src);
+
             foreach (var e in src.Entries)
             {
+                if (unused.Contains(e.FullName))
+                    continue;
                 if (e.FullName.EndsWith("/"))
                 {
                     dst.CreateEntry(e.FullName);
@@ -276,11 +377,30 @@ namespace PlutoPrice_Updater.Core
                     using var xw = XmlWriter.Create(ns, settings);
                     _content.Save(xw);
                 }
-                else if (e.FullName == "META-INF/manifest.xml" && _newPictures.Count > 0)
+                else if (e.FullName == "settings.xml" && _renamedFrom != null)
+                {
+                    XDocument settingsDoc;
+                    using (var ms = e.Open())
+                        settingsDoc = XDocument.Load(ms, LoadOptions.PreserveWhitespace);
+                    XNamespace config = "urn:oasis:names:tc:opendocument:xmlns:config:1.0";
+                    foreach (var named in settingsDoc.Descendants().Where(x => (string?)x.Attribute(config + "name") == _renamedFrom && x.Name == config + "config-item-map-entry"))
+                        named.SetAttributeValue(config + "name", FirstSheetName);
+                    foreach (var active in settingsDoc.Descendants(config + "config-item").Where(x => (string?)x.Attribute(config + "name") == "ActiveTable" && x.Value == _renamedFrom))
+                        active.Value = FirstSheetName;
+
+                    var settings = new XmlWriterSettings { Encoding = new UTF8Encoding(false), Indent = false };
+                    using var xw = XmlWriter.Create(ns, settings);
+                    settingsDoc.Save(xw);
+                }
+                else if (e.FullName == "META-INF/manifest.xml" && (_newPictures.Count > 0 || unused.Count > 0))
                 {
                     XDocument manifest;
                     using (var ms = e.Open())
                         manifest = XDocument.Load(ms, LoadOptions.PreserveWhitespace);
+
+                    manifest.Root!.Elements(Manifest + "file-entry")
+                        .Where(x => unused.Contains((string?)x.Attribute(Manifest + "full-path") ?? string.Empty))
+                        .Remove();
 
                     var existing = new HashSet<string>(
                         manifest.Root!.Elements(Manifest + "file-entry")
@@ -442,6 +562,51 @@ namespace PlutoPrice_Updater.Core
 
             public bool HasFormula(int row, int col) =>
                 FindCell(row, col)?.Attribute(Table + "formula") != null;
+
+            public void CopyCell(int fromRow, int fromCol, int toRow, int toCol)
+            {
+                var source = FindCell(fromRow, fromCol);
+                var copy = source == null ? null : new XElement(source);
+                var target = GetCellForWrite(toRow, toCol);
+                target.RemoveAttributes();
+                target.RemoveNodes();
+                if (copy == null)
+                    return;
+                foreach (var attribute in copy.Attributes().Where(a => a.Name != ColsRepeated))
+                    target.SetAttributeValue(attribute.Name, attribute.Value);
+                if ((string?)target.Attribute(Table + "formula") is { } formula && toRow != fromRow)
+                    target.SetAttributeValue(Table + "formula", ShiftRows(formula, toRow - fromRow));
+                foreach (var node in copy.Nodes())
+                    target.Add(node);
+                if (copy.Elements(Draw + "frame").Any())
+                {
+                    int from = FindRowIndex(fromRow);
+                    string? rowStyle = from < 0 ? null : (string?)_rows[from].El.Attribute(Table + "style-name");
+                    if (rowStyle != null)
+                        GetRowForWrite(toRow).SetAttributeValue(Table + "style-name", rowStyle);
+                }
+            }
+
+            private static readonly System.Text.RegularExpressions.Regex BracketRef = new(@"\[[^\]]*\]");
+            private static readonly System.Text.RegularExpressions.Regex RelativeRow = new(@"(\.\$?[A-Za-z]{1,3})(\d+)");
+
+            internal static string ShiftRows(string formula, int delta) =>
+                BracketRef.Replace(formula, bracket => RelativeRow.Replace(bracket.Value, cell =>
+                    cell.Groups[1].Value + (int.Parse(cell.Groups[2].Value, CultureInfo.InvariantCulture) + delta).ToString(CultureInfo.InvariantCulture)));
+
+            public void RemoveImage(int row, int col)
+            {
+                var cell = FindCell(row, col);
+                if (cell == null || !cell.Elements(Draw + "frame").Any())
+                    return;
+                GetCellForWrite(row, col).Elements(Draw + "frame").Remove();
+            }
+
+            public void CopyStyle(int fromRow, int fromCol, int toRow, int toCol)
+            {
+                string? style = (string?)FindCell(fromRow, fromCol)?.Attribute(Table + "style-name");
+                GetCellForWrite(toRow, toCol).SetAttributeValue(Table + "style-name", style);
+            }
 
             private XElement? FindCell(int row, int col)
             {

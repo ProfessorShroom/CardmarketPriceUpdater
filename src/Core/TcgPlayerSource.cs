@@ -49,15 +49,17 @@ namespace PlutoPrice_Updater.Core
         private readonly string _cacheDir;
         private readonly string _mapPath;
         private MapFile _map = new();
+        private readonly CardDatabase? _cardDb;
 
         private readonly Dictionary<int, List<TcgGroup>> _groups = new();
         private readonly ConcurrentDictionary<int, List<TcgProduct>> _products = new();
         private readonly Dictionary<int, Dictionary<int, Dictionary<string, TcgQuote>>> _prices = new();
         private readonly Dictionary<GameType, Dictionary<int, string>> _cardmarketNames = new();
 
-        public TcgPlayerSource(HttpClient http, Action<string>? log, int maxRetries, double retryDelaySeconds)
+        public TcgPlayerSource(HttpClient http, Action<string>? log, int maxRetries, double retryDelaySeconds, CardDatabase? cardDb = null)
         {
             _http = http;
+            _cardDb = cardDb;
             _log = log;
             _maxRetries = maxRetries;
             _retryDelay = retryDelaySeconds;
@@ -84,16 +86,28 @@ namespace PlutoPrice_Updater.Core
 
             var resolved = new Dictionary<int, MapEntry>();
             var toMatch = new List<TcgRow>();
+            int fromDb = 0, fromDbGuessed = 0;
 
             foreach (var row in rows)
             {
                 if (row.ManualProductId is { } manual)
                 {
-                    var entry = await FindProductAsync(row, manual);
+                    var entry = await FromCardDbAsync(row, manual) ?? await FindProductAsync(row, manual);
                     if (entry != null)
                         resolved[row.Row] = entry;
                     else
                         Log($"TCGplayer ID {manual} (row {row.Row}) wasn't found on TCGplayer.");
+                    continue;
+                }
+
+                var link = _cardDb != null && row.CardmarketId > 0
+                    ? PickLink(row, _cardDb.TcgplayerLinks(row.Game, row.CardmarketId))
+                    : null;
+                bool sure = link?.Confidence is LinkConfidence.Exact or LinkConfidence.Unique && Agrees(row, link);
+                if (link != null && sure && await FromCardDbAsync(row, link.ProductId) is { } linked)
+                {
+                    resolved[row.Row] = linked;
+                    fromDb++;
                     continue;
                 }
 
@@ -104,12 +118,24 @@ namespace PlutoPrice_Updater.Core
                         resolved[row.Row] = cached;
                         continue;
                     }
-                    if (DateTime.UtcNow - cached.Checked < RetryNotFoundAfter)
+                    if (link == null && DateTime.UtcNow - cached.Checked < RetryNotFoundAfter)
                         continue;
+                }
+
+                if (link != null && !sure && await FromCardDbAsync(row, link.ProductId) is { } guessed)
+                {
+                    resolved[row.Row] = guessed;
+                    fromDb++;
+                    fromDbGuessed++;
+                    continue;
                 }
 
                 toMatch.Add(row);
             }
+
+            if (fromDb > 0)
+                Log($"Matched {fromDb} card(s) to TCGplayer from the card database" +
+                    (fromDbGuessed > 0 ? $" ({fromDbGuessed} where Cardmarket has several versions and the database guessed which is which - check their TCGplayer IDs)." : "."));
 
             if (toMatch.Count > 0)
             {
@@ -202,7 +228,16 @@ namespace PlutoPrice_Updater.Core
                 var row = byRow[sheetRow];
                 var prices = await GetGroupPricesAsync(Category(row.Game), entry.GroupId);
                 if (!prices.TryGetValue(entry.ProductId, out var subTypes))
-                    continue;
+                {
+                    if (!entry.FromCardDb || !(await GetProductsAsync(Category(row.Game), entry.GroupId)).All(p => p.ProductId != entry.ProductId))
+                        continue;
+                    if (await FindProductAsync(row, entry.ProductId) is not { } moved || moved.GroupId == entry.GroupId)
+                        continue;
+                    productIds[sheetRow] = moved.ProductId;
+                    prices = await GetGroupPricesAsync(Category(row.Game), moved.GroupId);
+                    if (!prices.TryGetValue(moved.ProductId, out subTypes))
+                        continue;
+                }
 
                 var pick = PickSubType(subTypes, row.EditionWanted.Length > 0 ? row.EditionWanted : row.Edition, row.Rarity);
                 if (pick is { } p)
@@ -718,6 +753,112 @@ namespace PlutoPrice_Updater.Core
             return products.ToList();
         }
 
+        private async Task<MapEntry?> FromCardDbAsync(TcgRow row, int productId)
+        {
+            if (_cardDb?.TcgplayerProduct(productId) is not { } product)
+                return null;
+            if (product.GroupId is { } group)
+                return new MapEntry { ProductId = productId, GroupId = group, Checked = DateTime.UtcNow, FromCardDb = true };
+            return await FindProductAsync(row with { SetName = product.SetName }, productId);
+        }
+
+        internal static TcgplayerLink? PickLink(TcgRow row, IReadOnlyList<TcgplayerLink> links)
+        {
+            if (links.Count == 0)
+                return null;
+
+            string rarity = row.Rarity;
+            bool reverse = rarity.Contains("reverse", StringComparison.OrdinalIgnoreCase);
+            bool stamped = rarity.Contains("stamp", StringComparison.OrdinalIgnoreCase);
+            bool etched = rarity.Contains("etched", StringComparison.OrdinalIgnoreCase)
+                          || row.EditionWanted.Contains("etched", StringComparison.OrdinalIgnoreCase)
+                          || row.Edition.Contains("etched", StringComparison.OrdinalIgnoreCase);
+
+            string wanted = row.EditionWanted.Length > 0 ? row.EditionWanted : row.Edition;
+            bool firstEdition = wanted.Contains("1st", StringComparison.OrdinalIgnoreCase);
+
+            int Score(TcgplayerLink link)
+            {
+                int score = 0;
+                if (!NumberAgrees(row, link)) score += 100;
+                if (!RarityAgrees(row, link)) score += 60;
+                if (firstEdition && link.Printings.Count > 0 && !link.Printings.Any(p => p.StartsWith("1st", StringComparison.OrdinalIgnoreCase))) score += 60;
+                switch (row.Game)
+                {
+                    case GameType.Pokemon:
+                        if (link.Variant.Contains("Reverse Holo", StringComparison.Ordinal) != reverse) score += 100;
+                        if (link.Variant.Contains("stamp", StringComparison.OrdinalIgnoreCase) != stamped) score += 50;
+                        foreach (var extra in link.Variant.Split(" · ").Skip(1))
+                        {
+                            string word = extra.Split(' ')[0];
+                            if (word.Equals("1st", StringComparison.Ordinal))
+                                continue;
+                            score += rarity.Contains(word, StringComparison.OrdinalIgnoreCase) ? -30 : 10;
+                        }
+                        break;
+                    case GameType.MTG:
+                        if (link.Variant.Equals("Etched", StringComparison.OrdinalIgnoreCase) != etched) score += 100;
+                        break;
+                }
+                if (!link.InExpansionGroup) score += 20;
+                if (link.GroupName.Contains("Reprint", StringComparison.OrdinalIgnoreCase)) score += 20;
+                return score;
+            }
+
+            return links
+                .OrderBy(Score)
+                .ThenBy(l => l.Confidence)
+                .ThenBy(l => l.ReleaseDate.Length == 0 ? "9999" : l.ReleaseDate, StringComparer.Ordinal)
+                .ThenBy(l => l.ProductId)
+                .First();
+        }
+
+        internal static bool Agrees(TcgRow row, TcgplayerLink link) => NumberAgrees(row, link) && RarityAgrees(row, link);
+
+        private static bool NumberAgrees(TcgRow row, TcgplayerLink link)
+        {
+            string code = row.SetCode.Trim();
+            if (code.Length == 0 || link.Number.Length == 0)
+                return true;
+            switch (row.Game)
+            {
+                case GameType.YuGiOh:
+                    return link.Number.Equals(code, StringComparison.OrdinalIgnoreCase);
+                case GameType.Pokemon:
+                    string mine = code.Split(' ')[^1].Split('/')[0].TrimStart('0');
+                    string theirs = link.Number.Split('/')[0].TrimStart('0');
+                    return mine.Length == 0 || !mine.Any(char.IsDigit) || mine.Equals(theirs, StringComparison.OrdinalIgnoreCase);
+                default:
+                    return true;
+            }
+        }
+
+        private static readonly string[] PlainFinishWords = { "reverse", "holo", "holofoil", "foil", "stamped", "stamp", "normal", "non", "deck" };
+
+        private static bool IsVersionOrNumber(string word) =>
+            word.StartsWith('#') || word.All(c => char.IsDigit(c) || c == '.')
+            || (word.Length > 2 && (word[0] == 'V' || word[0] == 'v') && word[1] == '.' && word[2..].All(char.IsDigit));
+
+        private static bool RarityAgrees(TcgRow row, TcgplayerLink link)
+        {
+            if (row.Game == GameType.Pokemon)
+            {
+                int open = row.Rarity.IndexOf('(');
+                if (open < 0)
+                    return true;
+                var finish = row.Rarity[(open + 1)..].Split(new[] { ' ', '(', ')', '-' }, StringSplitOptions.RemoveEmptyEntries)
+                    .Where(w => !PlainFinishWords.Contains(w.ToLowerInvariant()) && !IsVersionOrNumber(w))
+                    .ToList();
+                if (finish.Count > 0 && row.Rarity.Contains("stamp", StringComparison.OrdinalIgnoreCase))
+                    return link.Variant.Contains("stamp", StringComparison.OrdinalIgnoreCase);
+                return finish.Count == 0 || finish.Any(w => link.Variant.Contains(w, StringComparison.OrdinalIgnoreCase));
+            }
+            if (row.Game != GameType.YuGiOh || row.Rarity.Trim().Length == 0 || link.Rarity.Length == 0)
+                return true;
+            static string Norm(string r) => new string(r.Split('(')[0].Where(char.IsLetter).ToArray()).ToLowerInvariant();
+            return Norm(row.Rarity) == Norm(link.Rarity);
+        }
+
         private async Task<MapEntry?> FindProductAsync(TcgRow row, int productId)
         {
             if (_map.Groups.TryGetValue(productId, out int known))
@@ -1092,6 +1233,9 @@ namespace PlutoPrice_Updater.Core
 
             [JsonPropertyName("checked")]
             public DateTime Checked { get; set; }
+
+            [JsonIgnore]
+            public bool FromCardDb { get; set; }
         }
     }
 }

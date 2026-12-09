@@ -169,7 +169,13 @@ namespace PlutoPrice_Updater
 
         public AddResult(CardPrinting card) => Card = card;
 
-        public CardPrinting Card { get; }
+        public CardPrinting Card { get; private set; }
+
+        internal void MarkInSheet(int row)
+        {
+            Card = Card with { InSheetRow = row };
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Card)));
+        }
 
         public Bitmap? Thumb
         {
@@ -231,6 +237,10 @@ namespace PlutoPrice_Updater
             GameFilter.SelectedIndex = 0;
 
             OpenButton.Click += async (_, __) => await PickAndOpenAsync();
+            NewButton.Click += async (_, __) => await NewCollectionAsync();
+            RemoveButton.Click += (_, __) => ShowRemoveConfirm(true);
+            RemoveNoButton.Click += (_, __) => ShowRemoveConfirm(false);
+            RemoveYesButton.Click += async (_, __) => await RemoveAsync();
             ShowRecent(AppConfig.Load().RecentFiles);
             ReloadButton.Click += async (_, __) => { if (_path != null) await LoadAsync(_path); };
             SetUpAddCard();
@@ -306,11 +316,24 @@ namespace PlutoPrice_Updater
             EditorMeta.Text = tile.Meta;
             EditorPrice.Text = tile.PriceText;
 
-            var editions = CollectionReader.StandardEditions.ToList();
-            foreach (var e in _tiles.Select(t => t.Card.Edition).Where(e => e.Length > 0))
+            var exist = EditionsThatExist(card);
+            bool Offered(string e) => exist == null
+                || !CardSearch.PrintingEditions.Contains(e, StringComparer.OrdinalIgnoreCase)
+                || exist.Contains(e, StringComparer.OrdinalIgnoreCase)
+                || e.Equals(card.Edition, StringComparison.OrdinalIgnoreCase);
+            var editions = CollectionReader.StandardEditions.Where(Offered).ToList();
+            foreach (var e in _tiles.Select(t => t.Card.Edition).Where(e => e.Length > 0 && Offered(e)))
                 if (!editions.Contains(e))
                     editions.Add(e);
+            if (card.Edition.Length > 0 && !editions.Contains(card.Edition))
+                editions.Add(card.Edition);
             EditionCombo.ItemsSource = editions;
+            QuickFirst.IsVisible = Offered("1st Edition");
+            QuickLimited.IsVisible = Offered("LIMITED EDITION");
+            QuickUnlimited.IsVisible = Offered("Unlimited");
+            EditionCombo.SetValue(ToolTip.TipProperty, exist == null ? null
+                : exist.Count == 0 ? "The card database says this card has no 1st Edition, Limited or Unlimited versions"
+                : $"The card database says this card was printed as: {string.Join(", ", exist)}");
             EditionCombo.SelectedItem = card.Edition.Length > 0 ? card.Edition : null;
 
             string cur = _data.CurrencySymbol;
@@ -319,7 +342,115 @@ namespace PlutoPrice_Updater
             PulledCheck.IsChecked = card.Pulled;
             BoughtBox.IsEnabled = !card.Pulled;
             EditorMessage.Text = string.Empty;
+            ShowRemoveConfirm(false);
         }
+
+        private void ShowRemoveConfirm(bool show)
+        {
+            RemoveButton.IsVisible = !show;
+            RemoveConfirm.IsVisible = show;
+            if (show && _selected != null)
+            {
+                RemoveText.Text = $"Remove {_selected.Title} from the spreadsheet? Its row is deleted and the cards below move up. A backup is made first.";
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => RemoveConfirm.BringIntoView(), Avalonia.Threading.DispatcherPriority.Loaded);
+            }
+        }
+
+        private async Task RemoveAsync()
+        {
+            var tile = _selected;
+            if (tile == null || _data == null || _path == null || _saving) return;
+
+            _saving = true;
+            RemoveYesButton.IsEnabled = SaveButton.IsEnabled = false;
+            ShowEditorMessage("Removing...", error: false);
+            try
+            {
+                string path = _path;
+                var card = tile.Card;
+                int retention = AppConfig.Load().BackupRetentionCount;
+                await Task.Run(() => CollectionWriter.RemoveCard(path, card, retention));
+
+                Select(null);
+                await LoadAsync(path);
+            }
+            catch (Exception ex)
+            {
+                ShowRemoveConfirm(false);
+                ShowEditorMessage(ex.Message, error: true);
+            }
+            finally
+            {
+                _saving = false;
+                RemoveYesButton.IsEnabled = SaveButton.IsEnabled = true;
+            }
+        }
+
+        public async Task NewCollectionAsync()
+        {
+            var storage = TopLevel.GetTopLevel(this)?.StorageProvider;
+            if (storage == null) return;
+
+            var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Save the new collection as",
+                SuggestedFileName = "My Collection.ods",
+                DefaultExtension = "ods",
+                ShowOverwritePrompt = true,
+                FileTypeChoices = new[]
+                {
+                    new FilePickerFileType("LibreOffice / OpenOffice (*.ods)") { Patterns = new[] { "*.ods" } }
+                }
+            });
+            if (file == null) return;
+
+            string path = file.Path.LocalPath;
+            if (!path.EndsWith(".ods", StringComparison.OrdinalIgnoreCase))
+                path += ".ods";
+
+            try
+            {
+                await Task.Run(() => CollectionWriter.CreateCollection(path));
+            }
+            catch (Exception ex)
+            {
+                Select(null);
+                _data = null;
+                _tiles = new();
+                CardList.ItemsSource = null;
+                EmptyText.Text = $"Could not make {Path.GetFileName(path)}:{Environment.NewLine}{ex.Message}";
+                EmptyPanel.IsVisible = true;
+                return;
+            }
+
+            Select(null);
+            await LoadAsync(path);
+        }
+
+        private IReadOnlyList<string>? EditionsThatExist(CardEntry card)
+        {
+            try
+            {
+                lock (_cardDbLock)
+                {
+                    _cardDb ??= CardDatabase.TryOpen();
+                    if (_cardDb == null)
+                        return null;
+                    var game = GameTypeExtensions.ParseGame(card.Game) ?? SheetGame;
+                    return _cardDb.EditionsFor(game, card.CardmarketId, card.TcgplayerId, card.SetCode, card.Rarity, card.EditionWanted);
+                }
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private GameType SheetGame =>
+            _tiles.Select(t => GameTypeExtensions.ParseGame(t.Card.Game))
+                .Where(g => g != null).GroupBy(g => g!.Value)
+                .OrderByDescending(g => g.Count()).Select(g => (GameType?)g.Key).FirstOrDefault()
+                ?? AppConfig.Load().DefaultGame;
 
         private void SetEdition(string edition)
         {
@@ -705,7 +836,7 @@ namespace PlutoPrice_Updater
             EmptyPanel.IsVisible = shown.Count == 0;
             RecentSection.IsVisible = false;
             EmptyText.Text = _tiles.Count == 0
-                ? "No cards found in this spreadsheet."
+                ? "No cards in this spreadsheet yet. Press + Add card to search for cards and add them."
                 : "No cards match these filters.";
         }
 
@@ -742,6 +873,8 @@ namespace PlutoPrice_Updater
         private static readonly GameType[] AddGames = { GameType.YuGiOh, GameType.Pokemon, GameType.MTG };
         private static readonly HttpClient Http = CreateHttp();
         private CardDatabase? _cardDb;
+        private bool _cardDbChecked;
+        private readonly List<(CardPrinting Card, int Row)> _addedThisSession = new();
         private CardPictures? _pictures;
         private readonly object _cardDbLock = new();
         private readonly Avalonia.Threading.DispatcherTimer _addSearchTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
@@ -805,28 +938,34 @@ namespace PlutoPrice_Updater
 
             Select(null);
             _lastAddedRow = 0;
+            _addedThisSession.Clear();
             AddTarget.Text = $"Adds to {Path.GetFileName(_path)}, after the last card, as not owned.";
             AddMessage.Text = string.Empty;
 
-            var sheetGame = _tiles.Select(t => GameTypeExtensions.ParseGame(t.Card.Game))
-                .Where(g => g != null).GroupBy(g => g!.Value)
-                .OrderByDescending(g => g.Count()).Select(g => (GameType?)g.Key).FirstOrDefault()
-                ?? AppConfig.Load().DefaultGame;
+            var sheetGame = SheetGame;
             AddGameCombo.SelectedIndex = Array.IndexOf(AddGames, sheetGame);
 
             AddOverlay.IsVisible = true;
             AddSearchBox.Focus();
             AddSearchBox.SelectAll();
 
-            if (_cardDb == null)
+            if (_cardDb == null || !_cardDbChecked)
             {
                 AddSearchBox.IsEnabled = false;
                 SetAddStatus("Checking the card database...");
-                _cardDb = await Task.Run(async () =>
+                lock (_cardDbLock)
+                {
+                    _cardDb?.Dispose();
+                    _cardDb = null;
+                }
+                var opened = await Task.Run(async () =>
                 {
                     await CardDatabase.UpdateAsync(Http, msg => Avalonia.Threading.Dispatcher.UIThread.Post(() => SetAddStatus(msg)));
                     return CardDatabase.TryOpen();
                 });
+                lock (_cardDbLock)
+                    _cardDb = opened;
+                _cardDbChecked = opened != null;
                 AddSearchBox.IsEnabled = true;
                 AddSearchBox.Focus();
 
@@ -839,6 +978,28 @@ namespace PlutoPrice_Updater
             }
 
             await RunAddSearchAsync();
+        }
+
+        public async Task ShowAddCardSearchAsync(GameType game, string query, string? selectSetCode = null)
+        {
+            await OpenAddCardAsync();
+            if (!AddOverlay.IsVisible || _cardDb == null) return;
+
+            AddGameCombo.SelectedIndex = Array.IndexOf(AddGames, game);
+            AddSearchBox.Text = query;
+            _addSearchTimer.Stop();
+            await RunAddSearchAsync();
+            _addSearchTimer.Stop();
+
+            if (AddResults.ItemsSource is not IEnumerable<AddResult> shown) return;
+            var list = shown.ToList();
+            var pick = list.FirstOrDefault(r => selectSetCode != null && r.Card.SetCode.Equals(selectSetCode, StringComparison.OrdinalIgnoreCase))
+                       ?? list.FirstOrDefault();
+            if (pick == null) return;
+            AddResults.SelectedItem = pick;
+            if (pick.Thumb == null)
+                await LoadThumbAsync(pick);
+            ShowAddPreview();
         }
 
         private async Task CloseAddCardAsync()
@@ -890,11 +1051,14 @@ namespace PlutoPrice_Updater
             }
             if (version != _addSearchVersion) return;
 
-            var rows = _tiles.Select(t => t.Card).Where(c => c.CardmarketId != null || c.TcgplayerId != null).ToList();
+            var rows = _tiles.Select(t => t.Card).Where(c => c.CardmarketId != null || c.TcgplayerId != null)
+                .Select(c => (c.Row, c.CardmarketId, c.TcgplayerId, c.EditionWanted, c.Rarity))
+                .Concat(_addedThisSession.Select(a => (a.Row, a.Card.CardmarketId > 0 ? (int?)a.Card.CardmarketId : null, a.Card.TcgplayerId, a.Card.EditionWanted, a.Card.Rarity)))
+                .ToList();
             results = results.Select(p =>
             {
-                var hit = rows.FirstOrDefault(c => CollectionWriter.IsSamePrinting(p, c.CardmarketId, c.TcgplayerId, c.EditionWanted, c.Rarity));
-                return hit == null ? p : p with { InSheetRow = hit.Row };
+                var hit = rows.FirstOrDefault(c => CollectionWriter.IsSamePrinting(p, c.Item2, c.TcgplayerId, c.EditionWanted, c.Rarity));
+                return hit.Row == 0 ? p : p with { InSheetRow = hit.Row };
             }).ToList();
 
             var items = results.Select(p => new AddResult(p)).ToList();
@@ -920,6 +1084,11 @@ namespace PlutoPrice_Updater
                 int retention = AppConfig.Load().BackupRetentionCount;
                 int row = await Task.Run(() => CollectionWriter.AddCard(path, card, retention));
                 _lastAddedRow = row;
+                _addedThisSession.Add((card, row));
+                if (AddResults.ItemsSource is IEnumerable<AddResult> shown)
+                    foreach (var item in shown.Where(i => !i.Card.IsInSheet && CollectionWriter.IsSamePrinting(i.Card,
+                                 card.CardmarketId > 0 ? card.CardmarketId : null, card.TcgplayerId, card.EditionWanted, card.Rarity)))
+                        item.MarkInSheet(row);
                 string added = $"Added {card.Name} ({card.SetCode}{(card.EditionWanted.Length > 0 ? ", " + card.EditionWanted : "")}) as row {row}";
                 ShowAddMessage(added + ". Getting its price and picture...", error: false);
                 var log = new List<string>();

@@ -8,7 +8,10 @@ if (args.Length >= 2 && args[0] == "build")
 {
     var sw = Stopwatch.StartNew();
     using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
-    await new CardDatabaseBuilder(http, Log).BuildAsync(Path.GetFullPath(args[1]));
+    string verifiedPath = args.Length >= 3 ? args[2] : Path.Combine(AppContext.BaseDirectory, "verified-links.csv");
+    var verified = File.Exists(verifiedPath) ? CardDatabaseBuilder.ReadVerified(verifiedPath) : new List<CardDatabaseBuilder.VerifiedLink>();
+    Log($"{verified.Count} verified link(s) from {verifiedPath}.");
+    await new CardDatabaseBuilder(http, Log).BuildAsync(Path.GetFullPath(args[1]), verified);
 
     using var db = CardDatabase.TryOpen(Path.GetFullPath(args[1])) ?? throw new InvalidOperationException("The new database couldn't be opened.");
     foreach (var (table, count) in db.Counts())
@@ -21,6 +24,7 @@ if (args.Length >= 3 && args[0] == "check")
 {
     using var db = CardDatabase.TryOpen(Path.GetFullPath(args[1])) ?? throw new InvalidOperationException("Couldn't open " + args[1]);
     int ok = 0, wrong = 0, missing = 0, unknown = 0;
+    var suggestions = new List<string>();
     var byConfidence = new Dictionary<string, (int Ok, int Wrong)>();
 
     foreach (var file in args.Skip(2))
@@ -58,6 +62,7 @@ if (args.Length >= 3 && args[0] == "check")
             {
                 missing++;
                 Log($"  UNLINKED   {game} {code} Cardmarket {cm} (want TCGplayer {tcg})");
+                suggestions.Add($"{game},{cm},{tcg},{code} {Path.GetFileNameWithoutExtension(file)}");
                 continue;
             }
 
@@ -74,6 +79,7 @@ if (args.Length >= 3 && args[0] == "check")
                 byConfidence[conf] = (tally.Ok, tally.Wrong + 1);
                 Log($"  WRONG      {game} {code} Cardmarket {cm}: want TCGplayer {tcg}, got " +
                     string.Join(", ", card.Links.Select(l => $"{l.TcgplayerId} {l.Name} {l.Number} ({l.Confidence})")));
+                suggestions.Add($"{game},{cm},{tcg},{code} {Path.GetFileNameWithoutExtension(file)}");
             }
         }
     }
@@ -81,6 +87,13 @@ if (args.Length >= 3 && args[0] == "check")
     Log($"Right {ok}, wrong {wrong}, unlinked {missing}, not in database {unknown}.");
     foreach (var (conf, (o, w)) in byConfidence.OrderBy(kv => kv.Key))
         Log($"  {conf}: {o} right, {w} wrong");
+    if (suggestions.Count > 0)
+    {
+        Console.WriteLine();
+        Console.WriteLine("Lines for tools/CardDbBuilder/verified-links.csv, for the rows where the sheet is right:");
+        foreach (var line in suggestions.Distinct())
+            Console.WriteLine(line);
+    }
     return 0;
 }
 

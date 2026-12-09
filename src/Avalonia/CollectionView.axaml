@@ -63,6 +63,12 @@
     <Style Selector="Button.save:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="#388E3C" />
     </Style>
+    <Style Selector="Button.remove">
+      <Setter Property="Background" Value="#8E2C2C" />
+    </Style>
+    <Style Selector="Button.remove:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#A83A3A" />
+    </Style>
 
     <Style Selector="Button.recent">
       <Setter Property="Background" Value="{DynamicResource PanelBg}" />
@@ -102,6 +108,9 @@
         <WrapPanel Grid.Column="0" Orientation="Horizontal">
           <Button x:Name="OpenButton" Classes="flat" Content="Open Spreadsheet"
                   Margin="0,0,8,4" VerticalAlignment="Center" />
+          <Button x:Name="NewButton" Classes="flat" Content="New Collection"
+                  Margin="0,0,8,4" VerticalAlignment="Center"
+                  ToolTip.Tip="Make a new, empty collection spreadsheet, ready for + Add card" />
           <Button x:Name="RecentButton" Classes="flat" Content="Recent ▾" IsEnabled="False"
                   Margin="0,0,8,4" VerticalAlignment="Center"
                   ToolTip.Tip="Open a spreadsheet you've used before" />
@@ -317,6 +326,19 @@
             </Grid>
 
             <TextBlock x:Name="EditorMessage" TextWrapping="Wrap" FontSize="12" Margin="0,8,0,0" />
+
+            <Button x:Name="RemoveButton" Classes="flat" Content="Remove from collection..." Margin="0,16,0,0"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                    ToolTip.Tip="Delete this card's row from the spreadsheet" />
+            <StackPanel x:Name="RemoveConfirm" IsVisible="False" Spacing="8" Margin="0,16,0,0">
+              <TextBlock x:Name="RemoveText" TextWrapping="Wrap" FontSize="12" Foreground="White" />
+              <Grid ColumnDefinitions="*,8,*">
+                <Button x:Name="RemoveYesButton" Grid.Column="0" Classes="flat remove" Content="Remove"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                <Button x:Name="RemoveNoButton" Grid.Column="2" Classes="flat" Content="Keep it"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+              </Grid>
+            </StackPanel>
           </StackPanel>
         </ScrollViewer>
       </Border>

@@ -45,14 +45,14 @@ jobs:
 
       - name: Render screenshots
         if: steps.version.outputs.beta != 'true'
-        run: dotnet run --project tools/Screenshot/Screenshot.csproj --configuration Debug -- images/plutoPriceUpdater.png images/plutoPriceUpdaterCollection.png Template.ods
+        run: dotnet run --project tools/Screenshot/Screenshot.csproj --configuration Debug -- images/plutoPriceUpdater.png images/plutoPriceUpdaterCollection.png Template.ods images/plutoPriceUpdaterAddCard.png
 
       - name: Commit screenshots
         if: steps.version.outputs.beta != 'true'
         id: commit
         shell: bash
         run: |
-          git add images/plutoPriceUpdater.png images/plutoPriceUpdaterCollection.png
+          git add images/plutoPriceUpdater.png images/plutoPriceUpdaterCollection.png images/plutoPriceUpdaterAddCard.png
           if git diff --cached --quiet; then
             echo "Screenshots unchanged."
             echo "changed=false" >> "$GITHUB_OUTPUT"

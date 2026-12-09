@@ -43,8 +43,18 @@ namespace PlutoPrice_Updater
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern int MessageBoxW(IntPtr hWnd, string text, string caption, uint type);
 
-        private static string CrashLogPath =>
-            Path.Combine(AppContext.BaseDirectory, "crash.log");
+        private static string CrashLogPath
+        {
+            get
+            {
+                if (OperatingSystem.IsMacOS())
+                {
+                    try { return Path.Combine(AppConfig.GetConfigDirectory(), "crash.log"); } catch { }
+                    return Path.Combine(Path.GetTempPath(), "PlutoPriceUpdater-crash.log");
+                }
+                return Path.Combine(AppContext.BaseDirectory, "crash.log");
+            }
+        }
 
         private static void ReportFatal(string context, Exception ex)
         {

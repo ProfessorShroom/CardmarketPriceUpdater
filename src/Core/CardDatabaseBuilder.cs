@@ -22,6 +22,7 @@ namespace PlutoPrice_Updater.Core
         private const string CardmarketPriceGuide = "https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_{0}.json";
         private const string TcgCsv = "https://tcgcsv.com/tcgplayer";
         private const string ScryfallBulk = "https://api.scryfall.com/bulk-data/default_cards";
+        private const string ScryfallSets = "https://api.scryfall.com/sets";
         private const string YgoProDeck = "https://db.ygoprodeck.com/api/v7/cardinfo.php";
         private const string YgoProDeckSets = "https://db.ygoprodeck.com/api/v7/cardsets.php";
         private const string TcgdexArchive = "https://codeload.github.com/tcgdex/cards-database/tar.gz/refs/heads/master";
@@ -57,7 +58,23 @@ namespace PlutoPrice_Updater.Core
         private readonly Dictionary<string, string> _sources = new();
         private readonly Dictionary<int, string> _fullNames = new();
 
-        public async Task BuildAsync(string outputPath)
+        public sealed record VerifiedLink(GameType Game, int CardmarketId, int TcgplayerId, string Note);
+
+        public static List<VerifiedLink> ReadVerified(string path)
+        {
+            var result = new List<VerifiedLink>();
+            foreach (var line in File.ReadLines(path).Skip(1))
+            {
+                var parts = line.Split(',', 4);
+                if (parts.Length < 3 || GameTypeExtensions.ParseGame(parts[0].Trim()) is not { } game
+                    || !int.TryParse(parts[1].Trim(), out int cm) || !int.TryParse(parts[2].Trim(), out int tcg))
+                    continue;
+                result.Add(new VerifiedLink(game, cm, tcg, parts.Length > 3 ? parts[3].Trim() : ""));
+            }
+            return result;
+        }
+
+        public async Task BuildAsync(string outputPath, IReadOnlyList<VerifiedLink>? verified = null)
         {
             foreach (var game in new[] { GameType.MTG, GameType.YuGiOh, GameType.Pokemon })
                 _cm[game] = await CardmarketProductsAsync(game);
@@ -73,9 +90,11 @@ namespace PlutoPrice_Updater.Core
             LinkWorldwideEnglish();
             DropLinksBeforeRelease();
             await YuGiOhSetCodesAsync();
+            LinkYuGiOhByCode();
             MatchPokemonExpansions();
             LinkPokemonLeftovers();
             LinkPokemonVariants();
+            ApplyVerified(verified ?? Array.Empty<VerifiedLink>());
             await YuGiOhReleaseDatesAsync();
 
             Write(outputPath);
@@ -259,6 +278,19 @@ namespace PlutoPrice_Updater.Core
         private async Task ScryfallAsync()
         {
             _log("Scryfall: downloading every MTG printing...");
+            var setGroups = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                using var sets = JsonDocument.Parse(await GetStringAsync(ScryfallSets, "Scryfall sets"));
+                foreach (var set in sets.RootElement.GetProperty("data").EnumerateArray())
+                    if (set.TryGetProperty("code", out var code) && set.TryGetProperty("tcgplayer_id", out var gid) && gid.ValueKind == JsonValueKind.Number)
+                        setGroups[code.GetString() ?? ""] = gid.GetInt32();
+                _log($"Scryfall: {setGroups.Count} sets have a TCGplayer group.");
+            }
+            catch (Exception ex)
+            {
+                _log($"Scryfall: couldn't get the sets list ({ex.Message}), so MTG cards have no TCGplayer group.");
+            }
             string uri;
             using (var meta = JsonDocument.Parse(await GetStringAsync(ScryfallBulk, "Scryfall bulk data")))
             {
@@ -296,15 +328,16 @@ namespace PlutoPrice_Updater.Core
                     card.Dispose();
                     cards++;
 
+                    int? group = setGroups.TryGetValue(setCode, out int g) ? g : null;
                     if (tcg is { } t)
                     {
-                        _products.TryAdd(t, new TcgProduct(t, GameType.MTG, null, setName, name, number, rarity, released.Length > 0 ? released : null));
+                        _products.TryAdd(t, new TcgProduct(t, GameType.MTG, group, setName, name, number, rarity, released.Length > 0 ? released : null));
                         foreach (var fin in finishes.Where(x => x != "etched"))
                             AddPrinting(t, fin == "nonfoil" ? "Normal" : "Foil");
                     }
                     if (etched is { } et)
                     {
-                        _products.TryAdd(et, new TcgProduct(et, GameType.MTG, null, setName, name + " (Foil Etched)", number, rarity, released.Length > 0 ? released : null));
+                        _products.TryAdd(et, new TcgProduct(et, GameType.MTG, group, setName, name + " (Foil Etched)", number, rarity, released.Length > 0 ? released : null));
                         AddPrinting(et, "Foil");
                     }
 
@@ -325,7 +358,8 @@ namespace PlutoPrice_Updater.Core
                 foreach (var (exp, names) in bySet)
                 {
                     var best = names.OrderByDescending(kv => kv.Value).First().Key;
-                    _expansions[exp] = new Expansion(exp, GameType.MTG, best.Item1, best.Item2, null);
+                    _expansions[exp] = new Expansion(exp, GameType.MTG, best.Item1, best.Item2,
+                        setGroups.TryGetValue(best.Item2, out int eg) ? eg : null);
                 }
                 _log($"Scryfall: {cards} MTG printings.");
             }
@@ -841,6 +875,48 @@ namespace PlutoPrice_Updater.Core
                  $"({string.Join("; ", groups.Where(g => fixedDates.ContainsKey(g.GroupId)).Select(g => $"{g.Name} {fixedDates[g.GroupId]}"))}).");
         }
 
+        private void LinkYuGiOhByCode()
+        {
+            var yugioh = _links.Where(l => l.Game == GameType.YuGiOh).ToList();
+            var linkedCm = yugioh.Select(l => l.CardmarketId).ToHashSet();
+            var linkedTcg = yugioh.Select(l => l.TcgplayerId).ToHashSet();
+            var reprints = _groups.Where(g => g.Game == GameType.YuGiOh && g.Name.Contains("Reprint", StringComparison.OrdinalIgnoreCase))
+                .Select(g => g.GroupId).ToHashSet();
+
+            var cmByCode = _cm[GameType.YuGiOh]
+                .Where(p => !linkedCm.Contains(p.Id) && _cmDetails.TryGetValue(p.Id, out var d)
+                            && d.Number.Length > 0 && !d.Number.Contains(" / ", StringComparison.Ordinal))
+                .GroupBy(p => _cmDetails[p.Id].Number.ToUpperInvariant())
+                .ToDictionary(g => g.Key, g => g.ToList());
+            var tcgByCode = _products.Values
+                .Where(t => t.Game == GameType.YuGiOh && t.Number.Length > 0 && !linkedTcg.Contains(t.ProductId)
+                            && !(t.GroupId is { } g && reprints.Contains(g)))
+                .GroupBy(t => t.Number.ToUpperInvariant())
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            static string RarityKey(string r) => new string(r.Where(char.IsLetter).ToArray()).ToLowerInvariant();
+
+            int linked = 0, rarityDiffers = 0;
+            foreach (var (code, cms) in cmByCode)
+            {
+                if (!tcgByCode.TryGetValue(code, out var tcgs) || tcgs.Count != 1)
+                    continue;
+                var tcg = tcgs[0];
+                if (cms.Count > 1 && cms.Any(p => !_expansions.TryGetValue(p.Expansion, out var e) || e.TcgGroupId != tcg.GroupId))
+                    continue;
+                if (cms.Any(p => _cmDetails[p.Id].Rarity is { Length: > 0 } r && tcg.Rarity.Length > 0 && RarityKey(r) != RarityKey(tcg.Rarity)))
+                {
+                    rarityDiffers++;
+                    continue;
+                }
+                var ordered = cms.OrderBy(p => p.Expansion).ThenBy(p => p.Id).ToList();
+                for (int i = 0; i < ordered.Count; i++)
+                    _links.Add(new Link(ordered[i].Id, tcg.ProductId, GameType.YuGiOh, "", i == 0 ? LinkConfidence.Unique : LinkConfidence.Shared, "code"));
+                linked += ordered.Count;
+            }
+            _log($"Yu-Gi-Oh!: linked {linked} more cards by set code (names differ between the sites, e.g. renamed cards); {rarityDiffers} skipped because the rarities differ.");
+        }
+
         private async Task YuGiOhSetCodesAsync()
         {
             _log("YGOPRODeck: downloading Yu-Gi-Oh! set codes...");
@@ -1108,6 +1184,40 @@ namespace PlutoPrice_Updater.Core
             }
             _log($"Yu-Gi-Oh!: linked {linked} North American and Worldwide English prints of early sets, replacing {replaced} links; " +
                  $"dropped {foreign} links from other-language copies of those sets.");
+        }
+
+        private void ApplyVerified(IReadOnlyList<VerifiedLink> verified)
+        {
+            int applied = 0, unchanged = 0, dropped = 0;
+            foreach (var v in verified)
+            {
+                if (!_products.ContainsKey(v.TcgplayerId) || !_cm.TryGetValue(v.Game, out var cms) || cms.All(p => p.Id != v.CardmarketId))
+                {
+                    _log($"Verified link {v.Game} Cardmarket {v.CardmarketId} -> TCGplayer {v.TcgplayerId}: one of them no longer exists, skipped.");
+                    continue;
+                }
+
+                var mine = _links.Where(l => l.Game == v.Game && l.CardmarketId == v.CardmarketId).ToList();
+                if (mine.Count > 0 && mine.All(l => l.TcgplayerId == v.TcgplayerId))
+                {
+                    unchanged++;
+                    continue;
+                }
+
+                dropped += _links.RemoveAll(l => l.Game == v.Game && l.TcgplayerId == v.TcgplayerId
+                                                 && l.CardmarketId != v.CardmarketId && l.Confidence == LinkConfidence.Version);
+                _links.RemoveAll(l => l.Game == v.Game && l.CardmarketId == v.CardmarketId);
+                var variants = mine.Select(l => l.Variant).Distinct().DefaultIfEmpty("");
+                foreach (var variant in variants)
+                    _links.Add(new Link(v.CardmarketId, v.TcgplayerId, v.Game, variant, LinkConfidence.Exact, "verified"));
+                var tcg = _products[v.TcgplayerId];
+                (string Number, string Rarity) known = _cmDetails.TryGetValue(v.CardmarketId, out var had) ? had : ("", "");
+                if (v.Game == GameType.Pokemon || known.Number.Length == 0)
+                    _cmDetails[v.CardmarketId] = (tcg.Number.Split('/')[0], tcg.Rarity.Length > 0 ? tcg.Rarity : known.Rarity);
+                applied++;
+            }
+            if (verified.Count > 0)
+                _log($"Verified links: {applied} applied, {unchanged} already right, {dropped} guessed links to those TCGplayer cards dropped.");
         }
 
         private void DropLinksBeforeRelease()

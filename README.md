@@ -6,7 +6,7 @@
   <a href="https://github.com/ProfessorShroom/PlutoPriceUpdater/actions/workflows/build.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/ProfessorShroom/PlutoPriceUpdater/build.yml?style=for-the-badge&label=build"></a>
   <a href="https://github.com/ProfessorShroom/PlutoPriceUpdater/releases"><img alt="Release" src="https://img.shields.io/github/v/release/ProfessorShroom/PlutoPriceUpdater?style=for-the-badge&label=release&color=8A2BE2"></a> 
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10.0-512BD4?style=for-the-badge"> 
-  <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64%20%2F%20Linux%20(Flatpak)-0078D4?style=for-the-badge&logo=windows&logoColor=white"> 
+  <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11%20%2F%20macOS%2014%2B%20%2F%20Linux%20(Flatpak)-0078D4?style=for-the-badge&logo=windows&logoColor=white"> 
   <a href="https://github.com/ProfessorShroom/PlutoPriceUpdater/blob/main/LICENSE.md"><img alt="License" src="https://img.shields.io/badge/license-Personal%20Use-blue?style=for-the-badge"></a> 
 </p>
 
@@ -16,15 +16,11 @@
 
 _Formerly Cardmarket Price Updater._
 
-A C# based GUI/CLI that keeps a spreadsheet of your card collection priced, for collection value purposes in GBP (£), EUR (€) or USD ($). Prices come from [TCGplayer](https://www.tcgplayer.com), priced separately for each printing and edition, with [Cardmarket](https://www.cardmarket.com/en)'s price guide as a backup, and can be adjusted for each card's condition. See [Price sources and condition](#price-sources-and-condition).
+PlutoPrice Updater keeps a spreadsheet of your trading card collection up to date with current prices, so you always know what it's worth. It works with **Yu-Gi-Oh!**, **Pokémon** and **Magic: The Gathering**, in pounds (£), euros (€) or dollars ($).
 
-Currently supports Magic: The Gathering, Pokémon and Yu-Gi-Oh!
+Your collection is a spreadsheet (`.ods` or `.xlsx`): the app makes a new one for you, and you add cards by searching for them. It finds every card's price, adds a picture of it, and shows your collection as a gallery where you can mark what you own and what you paid. It runs on Windows, Mac and Linux. Prices come from [TCGplayer](https://www.tcgplayer.com), which prices each edition separately, with [Cardmarket](https://www.cardmarket.com/en) as a backup.
 
-[Current Release Download](https://github.com/ProfessorShroom/PlutoPriceUpdater/releases)
-
-Each card is identified by its Cardmarket ID, which you add yourself (see [Usage](#usage)); the matching TCGplayer product is found automatically.
-
-### Screenshots
+**[Download the latest release](https://github.com/ProfessorShroom/PlutoPriceUpdater/releases/latest)**
 
 <p align="center">
   <img src="images/plutoPriceUpdater.png" alt="PlutoPrice Updater - Update Prices"/>
@@ -34,116 +30,131 @@ Each card is identified by its Cardmarket ID, which you add yourself (see [Usage
   <img src="images/plutoPriceUpdaterCollection.png" alt="PlutoPrice Updater - Collection"/>
 </p>
 
-### Platforms
+<p align="center">
+  <img src="images/plutoPriceUpdaterAddCard.png" alt="PlutoPrice Updater - Add a card"/>
+</p>
 
-- **Windows** - Installer with one-click updates, or a portable exe
-- **Ubuntu / Fedora** - via Flatpak
-- **Headless / any Linux x86_64** - self-contained CLI binary (no Flatpak, GUI runtime, or display required)
+### Getting started
 
-### Installation & Updating (Windows)
+1. **Install it.**
+   - **Windows:** download and run `PlutoPriceUpdater-Setup.exe` from the [latest release](https://github.com/ProfessorShroom/PlutoPriceUpdater/releases/latest). If Windows says "Windows protected your PC", click **More info**, then **Run anyway**.
+   - **Mac:** download `PlutoPriceUpdater-macOS-arm64.zip` (Apple Silicon: M1 and later) or `PlutoPriceUpdater-macOS-x64.zip` (Intel) from the same release, open it and drag **PlutoPrice Updater** into Applications. If macOS won't open it the first time, see [Installing and updating](#installing-and-updating).
+   - **Linux:** run this in a terminal, then open PlutoPrice Updater from your app menu:
+     ```bash
+     curl -sL https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/scripts/updatePlutoPriceUpdaterFlatpak.sh | bash
+     ```
+2. **Make your collection.** In the app, open the **Collection** tab, press **New Collection** and choose where to save it, e.g. `My Collection.ods`. You get an empty spreadsheet with all the columns and totals set up. (For Excel, download `Template.xlsx` from the release instead and delete its example cards.)
+3. **Open it next time** with **Open Spreadsheet** or **Recent**.
+4. **Add your cards.** Press **+ Add card**, search for a card by name, set or set code (e.g. `dark magician girl`, `eevee jungle`, `LOB-001`), pick the right version and press **Add to spreadsheet**. Its details, price and picture are filled in for you.
+5. **Mark what you own.** Click a card to open it, choose which edition you have (or ✔ for owned, ✖ for not), enter what you paid, and press **Save**.
+6. **Update prices** whenever you like with the **Update Prices** tab. The totals at the bottom of the Collection tab (and in the spreadsheet) show your collection's value, what you've spent and what's left to collect.
 
-From the [latest release](https://github.com/ProfessorShroom/PlutoPriceUpdater/releases/latest), download either:
+The app checks for new versions itself: when one's out, click the version link at the bottom of the window to update.
 
-- **`PlutoPriceUpdater-Setup.exe` (recommended).** Installs PlutoPrice Updater for your user only, so no admin rights are needed. It adds a Start Menu shortcut, an optional desktop icon and an uninstaller in Apps & Features. When a new version is out, the version link at the bottom of the app says so. Click it and the app downloads the update, installs it and reopens. It doesn't matter how many versions behind you are: you go straight to the newest one.
-- **`PlutoPriceUpdater.exe` (portable).** A single exe that runs from anywhere with nothing installed. When a new version is out, the version link opens the download, and you replace the old exe with the new one.
+### Example spreadsheet
 
-Your settings are kept in `%AppData%\PlutoPriceUpdater`, so updating, switching between the installer and the portable exe, or uninstalling never loses them.
+This is the template, with its example cards:
 
-Windows may show "Windows protected your PC" the first time you run either download, because the exe isn't code-signed. Click **More info**, then **Run anyway**.
+<!-- template-table:start -->
 
-You'll also find `Template.ods` and `Template.xlsx` in each release (see [Usage](#usage)).
+| Image | Release Date | Game | Set Name | Set Code | Card Price (£) | Price Override (£) | Price Updated | Price Source | Cardmarket ID | TCGplayer ID | Rarity | Edition Wanted | Own? | Edition Owned | Condition | Bought For (£) | Collection Value (£) | Remaining Cards |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/100000000000019000000244EF4E4475.jpg" alt="LOB-001" height="64"> | 03/08/2002 | Yu-Gi-Oh! | Legend of Blue-Eyes White Dragon | LOB-001 | £91.54 |  | 2026-12-07 | TCGplayer (Unlimited) | 102241 | 21792 | Ultra Rare | 1st Edition | ✔ | Unlimited | NM | Pulled | £7,256.11 | 1 |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/100000000000019900000258691BFA51.jpg" alt="CSOC-EN039" height="64"> | 11/18/2008 | Yu-Gi-Oh! | Crossroads of Chaos | CSOC-EN039 | £315.50 |  | 2026-12-07 | TCGplayer (Unlimited) | 108490 | 28432 | Ghost Rare | 1st Edition | ✔ | 1st Edition | NM | £500.00 | Amount Spent (£) | Upgrades Remaining |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/100000000000019A000002583635EE50.jpg" alt="NKC1-EN002" height="64"> | 09/12/2025 | Yu-Gi-Oh! | Nike Collaboration Cards (special) | NKC1-EN002 | £308.90 |  | 2026-12-07 | TCGplayer (Limited) | 845882 | 682794 | Prismatic Secret Rare | LIMITED EDITION | ✔ | PSA10 | NM | £200.00 | £6,300.00 | 1 |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/1000000000000145000001C2D0C05B4F.jpg" alt="BS 4" height="64"> | 01/09/1999 | Pokémon | Base Set | BS 4 | £593.76 |  | 2026-12-07 | TCGplayer (Holofoil) | 660224 | 42382 | Holo rare | 1st Edition | ✖ | ✖ | LP |  | Amount to Complete Collection (£) | Total Cards |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000001AF00000258CC53E96F.jpg" alt="PAF 232" height="64"> | 01/26/2024 | Pokémon | Paldean Fates | PAF 232 | £574.23 |  | 2026-12-07 | TCGplayer (Holofoil) | 751779 | 534919 | SIR |  | ✔ | PSA9 | NM | £600.00 | £593.76 | 7 |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000001AF0000025879D6A61F.jpg" alt="LEA" height="64"> | 08/05/1993 | MTG | Alpha | LEA | £5,965.94 |  | 2026-12-07 | Cardmarket | 5465 | 1042 | Rare |  | ✔ | ✔ | MP | £5,000.00 |  | % of Cards Owned |
+|  | 06/26/2002 | Yu-Gi-Oh! | Metal Raiders | MRD-018 |  |  |  |  | 102054 | 21762 | Ultra Rare | 1st Edition | ✔ | 1st Edition |  |  |  | 85.71% |
 
-### Installation & Updating (Linux via Flatpak)
+<!-- template-table:end -->
 
-To install or update to the latest release, run the included `updatePlutoPriceUpdaterFlatpak.sh` script. It checks the latest release, and only downloads and installs it if you're not already up to date:
+### Advanced
+
+Everything else is below. Click a heading to open it.
+
+<a id="installing-and-updating"></a>
+<details>
+<summary><strong>Installing and updating</strong></summary>
+
+**Windows.** The [latest release](https://github.com/ProfessorShroom/PlutoPriceUpdater/releases/latest) has two downloads:
+
+- **`PlutoPriceUpdater-Setup.exe` (recommended)** installs for your user only, so no admin rights are needed. It adds a Start Menu shortcut, an optional desktop icon and an uninstaller in Apps & Features. When a new version is out, click the version link at the bottom of the app: it downloads the update, installs it and reopens, however many versions behind you are.
+- **`PlutoPriceUpdater.exe` (portable)** runs from anywhere with nothing installed. When a new version is out, the version link opens the download, and you replace the old exe with the new one.
+
+Settings are kept in `%AppData%\PlutoPriceUpdater`, so updating, switching between the two or uninstalling never loses them. The exe isn't code-signed, which is why Windows warns about it the first time.
+
+**Mac.** The [latest release](https://github.com/ProfessorShroom/PlutoPriceUpdater/releases/latest) has `PlutoPriceUpdater-macOS-arm64.zip` for Apple Silicon Macs (M1 and later) and `PlutoPriceUpdater-macOS-x64.zip` for Intel Macs. It needs macOS 14 Sonoma or later. Open the zip and drag **PlutoPrice Updater** into your Applications folder.
+
+The app isn't notarised by Apple, so the first time you open it macOS says it can't check it for malicious software. Click **Done**, then open **System Settings → Privacy & Security**, scroll down to the message about PlutoPrice Updater, click **Open Anyway** and enter your password. Open it again and click **Open Anyway** once more. After that it opens normally. If macOS instead says the app is damaged, run `xattr -dr com.apple.quarantine "/Applications/PlutoPrice Updater.app"` in Terminal and open it again.
+
+Updates work like the Windows installer: when a new version is out, click the version link at the bottom of the app and it downloads the update, checks its signature, replaces itself and reopens, without the warning above. Settings are kept in `~/.config/PlutoPriceUpdater`.
+
+**Linux (Flatpak).** Run the update script to install, and again whenever you want to update. It only downloads anything when a newer version is out:
 
 ```bash
 curl -sL https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/scripts/updatePlutoPriceUpdaterFlatpak.sh | bash
 ```
 
-Or, if you'd rather download the script and run it yourself:
+Or download [`scripts/updatePlutoPriceUpdaterFlatpak.sh`](scripts/updatePlutoPriceUpdaterFlatpak.sh), `chmod +x` it and run it. Launch the app from your app menu or with `flatpak run io.github.professorshroom.PlutoPriceUpdater`.
 
-```bash
-chmod +x scripts/updatePlutoPriceUpdaterFlatpak.sh
-./scripts/updatePlutoPriceUpdaterFlatpak.sh
-```
-
-Once installed, launch it with `flatpak run io.github.professorshroom.PlutoPriceUpdater` or from your app menu.
-
-### Installation & Updating (Linux CLI / headless)
-
-Installed it before the rename? Just run the update script again - your settings are carried over, and the old `CardmarketPriceUpdater` command keeps working. The old script names still work too. The Flatpak's ID changed from `io.github.professorshroom.CardmarketPriceUpdater` to `io.github.professorshroom.PlutoPriceUpdater`; the Flatpak update script installs the new one, copies your settings and removes the old one.
-
-For headless servers, or anywhere you just want the CLI with no Flatpak, GUI runtime, or display required, use the included `updatePlutoPriceUpdater.sh` script. It installs the self-contained Linux binary to `~/.local/bin` (make sure that's on your PATH), and re-running it later updates to the latest release only if a newer one is available:
+**Linux without a desktop (servers, headless).** This installs the self-contained command-line version to `~/.local/bin` (make sure that's on your PATH). No Flatpak, GUI runtime or display is needed. Re-run it to update:
 
 ```bash
 curl -sL https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/scripts/updatePlutoPriceUpdater.sh | bash
 ```
 
-Or, if you'd rather download the script and run it yourself:
+Then run `PlutoPriceUpdater /f ./MyCollection.ods` (see [command line](#command-line) below).
 
-```bash
-chmod +x scripts/updatePlutoPriceUpdater.sh
-./scripts/updatePlutoPriceUpdater.sh
-```
+**Coming from Cardmarket Price Updater?** Just run the update script: your settings, picture cache and TCGplayer matches are copied over, the old `CardmarketPriceUpdater` command and script names keep working, and the Flatpak update script replaces the old `io.github.professorshroom.CardmarketPriceUpdater` Flatpak with the new one.
 
-Then run from anywhere - see [CLI Usage](#cli-usage) below for the available flags:
+</details>
 
-```bash
-PlutoPriceUpdater /f ./Template.ods
-```
+<a id="spreadsheet-columns"></a>
+<details>
+<summary><strong>Spreadsheet columns</strong></summary>
 
-### Usage
+The program finds its columns by their headers in the first 20 rows, so you can reorder them, rename the others or add your own. Only three are required:
 
-Use the included Template.ods (both `.xlsx` and `.ods` are supported). The only 3 columns that are required are Card Price, Price Updated, and Cardmarket ID (Game is optional, see below). The other columns are just there for you.
+| Column | |
+|---|---|
+| **Card Price** | Filled in by the program. Put the currency in brackets if you like, e.g. `Card Price (£)`. |
+| **Price Updated** | Filled in by the program with the date. |
+| **Cardmarket ID** | Which card the row is. **+ Add card** fills it in. To find one yourself, open the card on Cardmarket, right-click its picture and copy the image link: the ID is the number before `.jpg`, e.g. `https://product-images.s3.cardmarket.com/5/1064/105179/105179.jpg` is `105179`. A row can have a TCGplayer ID instead, for cards Cardmarket doesn't list. |
 
-The template has 4 prefilled rows to show you how to fill it out.
+Everything else is optional:
 
-Release Date isn't required, it's just for you. So you know when a card/set was released.
+| Column | |
+|---|---|
+| **Game** | `Yu-Gi-Oh!`, `Pokémon` or `MTG`. Without it (or with a blank cell) the default game is used: Yu-Gi-Oh!, unless you pick another in the app's game list or with `/g`. |
+| **Card Name**, **Set Name**, **Set Code**, **Rarity**, **Release Date** | For you, and they help match the card on TCGplayer. Set Code is also needed for pictures. |
+| **Image** | The program puts a picture of each card here and makes the rows taller to fit. Rows that already have one are left alone. Pictures come from TCGplayer when possible (they're sharper, and special versions have their own), otherwise from Cardmarket. Turn it off with the "Card images" box, `/noimages`, or `embedImages` in the config file. |
+| **TCGplayer ID** | The program fills in the TCGplayer product it priced each card from, so you can check it. If it's wrong, type the right one in (the number in the card's `tcgplayer.com/product/...` link) and it's used from then on. |
+| **Price Source** | Where each price came from, e.g. `TCGplayer (1st Edition)`, `TCGplayer (Reverse Holofoil)` or `Cardmarket`. |
+| **Price Override** | Type a price here to use it instead of the TCGplayer or Cardmarket one, every run, until you clear it. Handy for graded cards and rare promos the price sources get wrong. Not scaled by condition. |
+| **Edition Owned** | Which copy you have: ✔, ✖, 1st Edition, LIMITED EDITION, Unlimited, PSA10, PSA9... A sheet with a single `Edition` column works too. |
+| **Edition Wanted** | Which edition the row is for: 1st Edition, LIMITED EDITION or Unlimited. The card is priced as that edition whether you own it or not, so you can keep a 1st Edition and an Unlimited copy as two rows. Blank means "price whatever I own". |
+| **Condition** | `NM`, `LP`, `MP`, `HP`, `DMG` (or Cardmarket's `MT`, `EX`, `GD`, `PL`, `PO`). The price is scaled down from Near Mint (see [Prices](#prices)). Blank means Near Mint. Graded cards are never scaled. |
+| **Own?**, **Bought For** | For the totals: collection value, amount spent and cost to complete. Put `Pulled` in Bought For for cards you pulled yourself; it counts as nothing spent. |
+| **Updated With** | Not a column: the program writes `PlutoPrice Updater <version>` under a cell saying "Updated With", below the summary cells, every time it updates prices, so you can tell which version last ran on the sheet. Move the label anywhere you like. |
 
-Game is so the program knows which card game to compare prices to, at the moment you can select MTG (Magic: The Gathering), Pokémon or Yu-Gi-Oh! It's optional: if there's no Game column (or a row's Game cell is blank/unrecognised), the program uses the default game, which is Yu-Gi-Oh! unless you pick another one in the app's game dropdown or with `/g` on the CLI. Only the price guides for the games actually in your sheet are downloaded.
+Every change the program makes is preceded by a backup (see [Settings, backups and files](#settings-backups-and-files)).
 
-Set Name isn't required, but is just so you know what set that card is from, if, for example, the card has been released in multiple sets.
+</details>
 
-Set Code is only really used for Yu-Gi-Oh! from what I can tell, as that has a code on the card, eg, LOB-001, whereas others like MTG and Pokémon do not.
+<a id="prices"></a>
+<details>
+<summary><strong>Prices</strong></summary>
 
-Image is optional. If your sheet has a column with the header `Image` (and a `Set Code` column), the program downloads a picture of each card and places it in that column, making the rows taller so it fits. Pictures come from TCGplayer when the card has a TCGplayer product (they're sharper, and special versions like Poké Ball patterns have their own), and from Cardmarket otherwise. For Cardmarket pictures it works out each card's image folder from its Set Code (for example `LOB-001` uses `.../5/LOB/...` and `YAC1-JP001` uses `.../5/YAC1-JP/...`) and checks it by actually requesting the image. Images are saved in an `ImageCache` folder next to the config file so each card is only downloaded once, and rows that already have a picture are left alone. To turn it off untick the "Card images" box in the app, use the `/noimages` flag, or set `embedImages` to `false` in the config file.
+**Where prices come from.** By default the program uses **TCGplayer** market prices, which come from recent sales and are separate for each printing: 1st Edition / Unlimited / Limited, Normal / Holofoil / Reverse Holofoil. If a card has no recent sales but has copies for sale, the cheapest listing is used and Price Source says `lowest listing`. Treat those as a ceiling, as asking prices can be well above what a card sells for (and may be for a graded copy). Cards TCGplayer doesn't sell, or has no sales or listings for (European prints like `LOB-E056`, Japanese cards, most stamped promos), are priced from **Cardmarket**'s price guide instead. TCGplayer prices are in US dollars and converted to your currency.
 
-Card Price and Price Updated are filled out by the program, so leave them blank; they will get overwritten if you fill them out.
+To use only Cardmarket, pick "Cardmarket only" in the price source list, use `/p c`, or set `priceSource` to `Cardmarket`. Cardmarket's guide mixes every language and condition of a card into one number, so it's often off for English cards. The Trend / 7-day / 30-day choice applies to Cardmarket prices.
 
-Cardmarket ID is the important part; this is the ID from Cardmarket's site that the program will use to find the correct card. For example, if you want to get the price of [LOB-001 Blue-Eyes White Dragon](https://www.cardmarket.com/en/YuGiOh/Products/Singles/Legend-of-Blue-Eyes-White-Dragon/Blue-Eyes-White-Dragon-V1-Ultra-Rare), the ID would be 577919. The easiest way to obtain this ID is to go to the URL of the card you want, right click on the card image and press either "Open Image in New Tab" or "Copy Image Link". That link will look like this [https://product-images.s3.cardmarket.com/5/LOB/577919/577919.jpg](https://product-images.s3.cardmarket.com/5/LOB/577919/577919.jpg), that 6 digit number before .jpg is our ID.
+TCGplayer prices come from [tcgcsv.com](https://tcgcsv.com), a free daily copy of TCGplayer's catalogue, updated around 20:00 UTC.
 
-Another way to obtain the ID is by going to the card listing page and opening inspect (right click and press inspect, or press F12) and in that search box that opens, type in idProduct and hit enter, which will result in something like this
+**Matching cards to TCGplayer.** TCGplayer uses different IDs from Cardmarket. The program matches each card using the [card database](#card-database): straight away, when the database is sure of the match and it agrees with the row's Set Code and Rarity. A TCGplayer ID in the sheet always wins. Cards the database isn't sure of are matched by searching TCGplayer by set, number, rarity and name, once, and remembered in `tcgplayer-map.json` next to the config file. Colour, art and stamp variants are told apart where possible; put the stamp in the Rarity, e.g. `Common (Mewtwo Stamp)`. A card that couldn't be matched is tried again after a week. Delete `tcgplayer-map.json` to redo every match.
 
-```json
-<input type="hidden" name="idProduct" value="577919">
-```
-
-The value is what you put in Cardmarket ID.
-
-Condition is optional. If your sheet has a `Condition` column, each card's price is scaled down from the Near Mint price by its condition (see [Price sources and condition](#price-sources-and-condition)). Leave it blank for Near Mint. Graded cards (an Edition of PSA, BGS, CGC or SGC) are never discounted.
-
-Edition Wanted is optional too. The `Edition Owned` column says which copy of a card you have (✔, 1st Edition, Unlimited, PSA10, ✖ and so on); `Edition Wanted` says which edition the row is for: 1st Edition, LIMITED EDITION or Unlimited. When it's filled in, the card is priced as that edition whether you own it or not, so a collection can keep a 1st Edition and an Unlimited copy of the same card as two rows. An owned Unlimited copy normally counts as needing an upgrade; with Edition Wanted set to Unlimited it counts as owned. Leave it blank to price each card by its Edition Owned, as before. Sheets with a single `Edition` column still work.
-
-Price Override is optional too. Type a price into a card's `Price Override` cell and it's used as that card's price instead of the TCGplayer or Cardmarket one, every run, until you clear it. Use it for cards the price sources get wrong: graded cards (both sources only price ungraded copies), or rare promos whose averages lag behind what they actually sell for. Overrides aren't scaled by condition, and Price Source shows `Price Override`.
-
-TCGplayer ID and Price Source are optional too. With a `TCGplayer ID` column, the program fills in the TCGplayer product it matched each card to, so you can check it; if a match is wrong, type the right ID in (it's the number in the card's tcgplayer.com/product/... link) and it's used from then on. With a `Price Source` column, each row says where its price came from, including which TCGplayer printing was used - for example `TCGplayer (1st Edition)`, `TCGplayer (Reverse Holofoil)` or `Cardmarket`.
-
-Own? and Bought For are only required if you want to use the collection value part of the sheet, as this will add up the values of the cards you own and show you the amount left to spend. These values are an average so not 100% accurate but it's better than nothing. If you pulled a card yourself, put `Pulled` in Bought For instead of a price; it counts as nothing spent.
-
-### Price sources and condition
-
-Cardmarket's free price guide mixes every language and condition of a card into one number, so for English cards (especially 1st Edition and US prints) it's often off. By default the program now uses **TCGplayer** market prices (worked out from recent sales, priced separately for each printing - 1st Edition / Unlimited / Limited, Normal / Holofoil / Reverse Holofoil) If a card has no recent sales on TCGplayer but has copies for sale, the cheapest listing is used instead, and Price Source says `lowest listing` - treat those as a ceiling, as asking prices can be well above what a card sells for. The **Cardmarket** price is used for any card TCGplayer doesn't have, or has no sales or listings for. TCGplayer prices are in US dollars and converted to your currency. Pick "Cardmarket only" in the price source dropdown, use `/p c` on the CLI, or set `priceSource` to `Cardmarket` to go back to the old behaviour. The Trend / 7-day / 30-day choice applies to Cardmarket prices.
-
-TCGplayer prices come from [tcgcsv.com](https://tcgcsv.com), a free daily copy of TCGplayer's catalogue (updated around 20:00 UTC). TCGplayer uses different IDs from Cardmarket, so each card is matched once and remembered in `tcgplayer-map.json` next to the config file:
-
-- **Magic: The Gathering** - exact, using [Scryfall](https://scryfall.com), which stores both IDs.
-- **Yu-Gi-Oh!** - by set code, rarity and card name (Set Code and Rarity columns needed). Colour variants (Duelist League, Legendary Decks) and art variants (Rarity Collection A/B/C) are told apart. Promos TCGplayer files under another set (the Nike NKC1 cards are in "Miscellaneous Promotional Cards") are found by their set code. When the versions of one card are named differently on each site (Magnificent Mavens' V.1 / V.2 vs Secret / Ultra Pharaoh's Rare), they're paired by price, cheapest to dearest, and the log says so - check those TCGplayer IDs.
-- **Pokémon** - by set name, card number and card name (Set Name and Set Code columns needed). Promos and stamped cards that TCGplayer files elsewhere ("Miscellaneous Cards & Products", "Alternate Art Promos", Prize Packs) are found by card number; put the stamp in brackets after the set name, e.g. `Ancient Origins (Build-A-Bear Workshop stamped)`, so the right one is picked.
-
-Cards that aren't sold on TCGplayer - EU-only prints like `LOB-E056`, Japanese cards, most stamped promos - keep using Cardmarket. A card that couldn't be matched is tried again after a week. To redo every match, delete `tcgplayer-map.json`.
-
-**Condition.** The Condition column takes TCGplayer's grades (`NM`, `LP`, `MP`, `HP`, `DMG`) or Cardmarket's (`MT`, `NM`, `EX`, `GD`, `Light Played`, `PL`, `PO`), written out or abbreviated. A bare `LP` means TCGplayer's Lightly Played; Cardmarket's grades line up as EX = LP, GD and "Light Played" = MP, PL = HP, PO = DMG. Neither TCGplayer's free data nor Cardmarket's price guide has prices per condition, so the Near Mint price is multiplied by:
+**Condition.** TCGplayer's free data and Cardmarket's price guide only price Near Mint, so other conditions are worked out from it. Cardmarket's grades line up as EX = LP, GD and "Light Played" = MP, PL = HP, PO = DMG. A bare `LP` means TCGplayer's Lightly Played.
 
 | Condition | % of Near Mint |
 |---|---|
@@ -153,45 +164,78 @@ Cards that aren't sold on TCGplayer - EU-only prints like `LOB-E056`, Japanese c
 | Heavily Played (PL) | 45% |
 | Damaged (PO) | 30% |
 
-These come from Cardex's comparison of the actual condition prices of about 16,800 English Pokémon printings (medians: LP 66%, MP 46%, HP 33%, DMG 26% for cards up to 2016; 77% / 61% / 44% / 38% for 2017-2019) together with the usual guide and buylist ranges (LP 80-90%, MP 60-75%, HP 40-55%, DMG 20-35%). Older cards lose more value from wear than newer ones, so if your collection is mostly vintage you may want lower numbers. Change them with `conditionPercentages` in the config file.
+These come from Cardex's comparison of the actual condition prices of about 16,800 English Pokémon printings (medians: LP 66%, MP 46%, HP 33%, DMG 26% for cards up to 2016; 77% / 61% / 44% / 38% for 2017-2019) together with the usual guide and buylist ranges (LP 80-90%, MP 60-75%, HP 40-55%, DMG 20-35%). Older cards lose more value from wear, so for a mostly vintage collection you may want lower numbers. Change them with `conditionPercentages` in the config file.
 
-### Collection Viewer
+</details>
 
-Open the **Collection** tab in the app to browse a spreadsheet visually: every card is shown as a tile with its image, set, rarity, price, edition and what you paid for it.
+<a id="collection-tab"></a>
+<details>
+<summary><strong>Collection tab</strong></summary>
 
-The app has a blue-to-purple gradient look; the **☾ Dark** button at the top right switches to dark mode (and **☀ Light** back), and the app remembers your choice (`darkMode` in the config file).
+The **Collection** tab shows a spreadsheet as a gallery: each card's picture, set, rarity, price, edition and what you paid.
 
-- **Status filters** - each card is put into one of three groups, using the same rules as the template's Edition column:
-  - **Owned** - ✔, 1st Edition, PSA9, PSA10, etc.
-  - **Needs upgrade** - Unlimited (unless Edition Wanted is Unlimited), or PSA1 to PSA8
-  - **Not owned** - ✖ (or blank)
+- **Filters.** Each card is **Owned** (✔, 1st Edition, PSA9, PSA10...), **Needs upgrade** (Unlimited, unless Edition Wanted is Unlimited, or PSA1 to PSA8) or **Not owned** (✖ or blank). Click a group to show or hide it, or use **Only upgrades**, **Only not owned** or **Show all**.
+- **Search** by card name, set, set code, rarity or Cardmarket ID; filter by game; sort by price, release date, set or status.
+- **Totals.** The bar at the bottom shows the value of the cards on screen, your collection value, amount spent, cost to complete and how much of the collection you own.
+- **Editing.** Click a card, pick its Edition (or use the ✔ / 1st Edition / Limited / Unlimited / ✖ buttons), enter what you paid in **Bought for**, and press **Save** (or Enter). The editions offered are the ones the card was really printed in, according to the card database (hover over the list to see); ✔, ✖ and the PSA grades are always there. Only the Edition and Bought For cells are changed. Saving is refused while the file is open in LibreOffice or Excel, so your change isn't overwritten.
+- **Removing a card.** Select it and press **Remove from collection...** at the bottom of the editor, then **Remove**. Its row is deleted and the cards below move up a row, with their prices and pictures; the totals update. A backup is made first.
+- **New Collection** makes an empty collection spreadsheet from the built-in template, wherever you choose to save it.
+- **Pictures.** If a card's picture couldn't be downloaded, press **Add image...** in the editor to choose one yourself (JPG, PNG, WebP, BMP or GIF).
+- **+ Add card** searches every card by name, set or set code (e.g. `dark magician girl MFC`, `eevee jungle`, `LOB-E056`). Each edition is its own result: 1st Edition, Unlimited and Limited for Yu-Gi-Oh!, normal and Reverse Holo for Pokémon. Accents and symbols don't matter (`pokemon`, `eevee gx` and `δ` all work). The new card goes in a row after your last one, as not owned, with whichever of Game, Card Name, Set Name, Set Code, Rarity, Cardmarket ID, TCGplayer ID, Edition Wanted and Release Date your sheet has, and its price and picture are filled in straight away. Cards already in the spreadsheet are marked. Results in orange are worth a check: the TCGplayer card was guessed between several versions, or Cardmarket doesn't say which set code it is. The selected card's picture shows its language code (`LOB-070`, `LOB-E056`, `LOB-EN070`...).
+- **Dark mode.** The **☾ Dark** / **☀ Light** button at the top right switches between the gradient and dark looks.
+- The **Update Prices** tab's first button updates the spreadsheet open on the Collection tab, then reloads it. **Reload** re-reads the sheet if you've edited it yourself.
 
-  Click a group to show or hide it, or use **Only upgrades** / **Only not owned** / **Show all**.
-- **Search** by card name, set name, set code, rarity or Cardmarket ID, filter by game, and sort by price, release date, set or status.
-- The bar at the bottom shows the value of the cards on screen, your collection value, amount spent, cost to complete and how much of the collection you own.
-- Images come from the sheet's Image column, or from the app's `ImageCache` if the sheet doesn't have one.
-- **+ Add card** - search every card by name, set or set code (e.g. `dark magician girl MFC`, `eevee jungle`, `LOB-E056`) and add one to the spreadsheet. It goes in a new row after your last card, as not owned (✖), with Game, Card Name, Set Name, Set Code, Rarity, Cardmarket ID, TCGplayer ID, Edition Wanted and Release Date filled in (only the columns your sheet has). Each edition is its own result - 1st Edition, Unlimited and Limited for Yu-Gi-Oh!, normal and Reverse Holo for Pokémon. Cards already in the spreadsheet are marked, and a row with no Edition Wanted counts for every edition. Results in orange are worth a check: the TCGplayer card was guessed between several versions, or Cardmarket doesn't say which set code it is - the picture of the selected card shows its language code. Update Prices fills in the new card's price and picture. A backup is made first, as with any edit.
-- If a card's image couldn't be downloaded, open it in the editor and press **Add image...** to choose a picture yourself (JPG, PNG, WebP, BMP or GIF). It goes into the card's Image cell, replacing any picture already there, and into the `ImageCache` so price updates reuse it.
-- **Editing** - click a card to open it in the side panel, pick its Edition (or use the ✔ / 1st Edition / Limited / Unlimited / ✖ buttons), enter what you paid in **Bought for**, and press **Save** (or Enter). Only the Edition and Bought For cells are changed; Own? and the summary cells update themselves. A backup is made before the first change to each file, and saving is refused while the file is open in LibreOffice or Excel, so your change isn't overwritten.
-- The first button on the **Update Prices** tab is named after the spreadsheet open on the Collection tab (e.g. **Update Template**) and updates it, then reloads it.
-- After you update prices on the **Update Prices** tab, the Collection tab loads that spreadsheet automatically. **Reload** re-reads it if you've edited the file yourself.
+</details>
 
-### Backups
+<a id="card-database"></a>
+<details>
+<summary><strong>Card database</strong></summary>
 
-Every run copies your spreadsheet into a `Backups` folder next to it before making any changes, named `<filename>.<timestamp>.bak`. By default the 5 most recent backups per file are kept and older ones are pruned automatically; change this in the config file (see below) if you want more or fewer.
+PlutoPrice Updater uses a database of every Magic: The Gathering, Pokémon and Yu-Gi-Oh! card on Cardmarket and TCGplayer: each card's Cardmarket ID, TCGplayer ID, set, number, rarity and printings, and which Cardmarket product goes with which TCGplayer one. It has no prices. It's rebuilt every Monday (and with each release) by a GitHub Action and published to the [Card Database release](https://github.com/ProfessorShroom/PlutoPriceUpdater/releases/tag/card-database) as `cards.db.gz`, a SQLite file. The app downloads it the first time it's needed, and again when it's a week old, and saves it as `cards.db` next to the config file. `/carddb` downloads it on the command line.
 
-### Retries
+It's used by **+ Add card**, to match cards to TCGplayer when updating prices, to find Cardmarket pictures, and for the editions offered in the Collection tab's editor.
 
-Downloads (price guide, TCGplayer prices + FX rate) automatically retry a few times with a short backoff if Cardmarket or the FX API has a hiccup, instead of failing the whole run on one bad request. Retry count and delay are configurable (see below).
+The links between the two sites come from:
 
-### Config file
+- **Magic: The Gathering** - [Scryfall](https://scryfall.com), which stores both IDs.
+- **Pokémon** - [TCGdex](https://tcgdex.dev), which stores both IDs for every variant (Normal, Holo, Reverse Holo, 1st Edition, Poké Ball foil...). Cards TCGdex has no IDs for, mostly promos, are matched by set, name and attacks.
+- **Yu-Gi-Oh!** - nothing stores both, so they're worked out: each Cardmarket expansion is matched to the TCGplayer set sharing most of its cards, then each card by name, or by set code when the two sites call it differently (Cardmarket's "Black Dragon's Chick" is TCGplayer's "Red-Eyes B. Chick"). Each link records how sure it is: `Unique` (the only card with that name in the set), `Version` (one of several versions in a set, such as V.1/V.2, alternate arts or colours, paired by rarity, price and age - check these) or `Shared` (Cardmarket lists more copies than TCGplayer, so they share one TCGplayer product). Set codes for cards TCGplayer doesn't sell come from [YGOPRODeck](https://ygoprodeck.com). Where Cardmarket lists several prints of a card without saying which is which, every possible code is shown (`LOB-070 / LOB-E056 / LOB-EN070`).
+- **Checked by hand** - [`tools/CardDbBuilder/verified-links.csv`](tools/CardDbBuilder/verified-links.csv) lists pairs of IDs someone has checked, and they override everything above. To find candidates, export a spreadsheet to CSV and run `dotnet run --project tools/CardDbBuilder -- check cards.db Sheet.csv`: it prints a ready-made line for every row the database disagrees with or doesn't link.
 
-Your last-used currency, price source, price type and default game are remembered automatically. Retry and backup settings live in a small JSON config file:
+</details>
+
+<a id="command-line"></a>
+<details>
+<summary><strong>Command line</strong></summary>
+
+The same program runs without a window when given these flags. On a Mac, run it from Terminal as `"/Applications/PlutoPrice Updater.app/Contents/MacOS/PlutoPrice-Updater" /f ./Template.ods`.
+
+| Flag | |
+|---|---|
+| `/f <file>` | Update one spreadsheet: `PlutoPrice-Updater /f ./Template.ods` |
+| `/d <folder>` | Update every `.ods` and `.xlsx` in a folder: `PlutoPrice-Updater /d ./` |
+| `/r` | With `/d`, include subfolders |
+| `/c <e\|p\|u>` | Currency: EUR, GBP or USD. Default is automatic (GBP) |
+| `/g <y\|m\|p>` | Game for rows with no Game: Yu-Gi-Oh!, Magic or Pokémon. Default Yu-Gi-Oh! |
+| `/p <t\|c>` | Price source: TCGplayer with Cardmarket as backup, or Cardmarket only. Default TCGplayer |
+| `/noimages` | Don't add card pictures |
+| `/carddb` | Download the latest card database. With `/f` or `/d` it then updates prices as normal |
+| `/log <file>` | Also write the output to a file |
+| `/q`, `/quiet`, `/s`, `/silent` | No console output |
+
+On a server, run it on a schedule (cron, a systemd timer or at startup) with `/f` or `/d` for each collection. The card database (about 70 MB) is downloaded on the first run and then weekly.
+
+</details>
+
+<a id="settings-backups-and-files"></a>
+<details>
+<summary><strong>Settings, backups and files</strong></summary>
+
+Settings are saved in a JSON file, created with these defaults the first time the app runs (delete it to reset):
 
 - Windows: `%AppData%\PlutoPriceUpdater\config.json`
-- Linux: `~/.config/PlutoPriceUpdater/config.json` (or the Flatpak-sandboxed equivalent)
-
-If you used the app before it was renamed, your settings, image cache and TCGplayer matches are copied over from the old `CardmarketPriceUpdater` folder the first time it runs.
+- Mac and Linux: `~/.config/PlutoPriceUpdater/config.json`
+- Flatpak: `~/.var/app/io.github.professorshroom.PlutoPriceUpdater/config/PlutoPriceUpdater/config.json`
 
 ```json
 {
@@ -210,60 +254,48 @@ If you used the app before it was renamed, your settings, image cache and TCGpla
   "darkMode": false,
   "maxRetries": 3,
   "retryDelaySeconds": 2,
-  "backupRetentionCount": 5
+  "backupRetentionCount": 5,
+  "openLastFileOnStartup": true
 }
 ```
 
-It's created automatically on first run with these defaults - delete it to reset.
+The currency, price source, price type, default game and dark mode you pick in the app are saved here automatically, along with your recent files.
 
-### Card database
+**Backups.** Before changing a spreadsheet, the program copies it into a `Backups` folder next to it, named `<file>.<date-time>.bak`. The newest 5 per spreadsheet are kept (`backupRetentionCount`).
 
-PlutoPrice Updater keeps a database of every Magic: The Gathering, Pokémon and Yu-Gi-Oh! card on Cardmarket and TCGplayer. It lists each card's Cardmarket ID, TCGplayer ID, set, number and rarity, the printings TCGplayer sells it in (1st Edition, Unlimited, Limited, Normal, Holofoil, Reverse Holofoil, Foil...), and which Cardmarket product goes with which TCGplayer one. It's rebuilt every Monday by a GitHub Action and published to the [Card Database release](https://github.com/ProfessorShroom/PlutoPriceUpdater/releases/tag/card-database) as `cards.db.gz`, a SQLite file. It has no prices: prices are still downloaded fresh on every run.
+**Retries.** Downloads are retried a few times with a short wait if a site has a hiccup (`maxRetries`, `retryDelaySeconds`).
 
-The links between Cardmarket and TCGplayer IDs come from:
+**Other files next to the config file:** `cards.db` (the card database), `tcgplayer-map.json` (remembered TCGplayer matches), `ImageCache` (downloaded card pictures, so each is only downloaded once) and `TcgCache`.
 
-- **Magic: The Gathering** - [Scryfall](https://scryfall.com), which stores both IDs.
-- **Pokémon** - [TCGdex](https://tcgdex.dev), which stores both IDs for every variant (Normal, Holo, Reverse Holo, 1st Edition, Poké Ball foil...). Cards TCGdex doesn't have IDs for, mostly promos, are matched by set, name and attacks.
-- **Yu-Gi-Oh!** - nothing stores both, so they're worked out: each Cardmarket expansion is matched to the TCGplayer set sharing most of its cards, then each card by name. Each link records how sure it is: `Unique` (the only card with that name in the set - reliable), `Version` (one of several versions of a card in a set, such as V.1/V.2, alternate arts or colours, paired by rarity, price and age - check these), or `Shared` (Cardmarket lists more copies of the card than TCGplayer, so they're all linked to the one TCGplayer product). Cards with several versions that couldn't be told apart are left unlinked rather than guessed.
+</details>
 
-The Collection tab's **+ Add card** uses it (see [Collection Viewer](#collection-viewer)), downloading it the first time and again when it's a week old. To download it from the CLI, run `/carddb`. It's saved as `cards.db` next to the config file.
-
-Cardmarket doesn't publish set codes, so Yu-Gi-Oh! cards that aren't on TCGplayer (European prints such as LOB-E056, Asian-English prints) get theirs from [YGOPRODeck](https://ygoprodeck.com). When Cardmarket has several versions of a card in one set and nothing says which is which, each shows every code that could be its own (LOB-070 / LOB-E056 / LOB-EN070); Cardmarket's picture of each has its language code on it.
-
-### CLI Usage
-
-Run the executable from a terminal using these commands for headless use (same on Windows and Linux):
-
-- /f to specify a filename, for example: `./PlutoPrice-Updater /f ./Template.ods`
-- /d to specify a directory, this will run through every .xlsx and .ods in that directory, for example: `./PlutoPrice-Updater /d ./`
-- /r combined with /d, also searches subdirectories
-- /c to specify a currency, by default it's set to auto which will use GBP, for example: `./PlutoPrice-Updater /c e /f ./Template.ods` (`/c e` is EUR €, `/c p` is GBP £, `/c u` is USD $)
-- /g to specify the game used when the spreadsheet has no Game column (or a blank Game cell), for example: `./PlutoPrice-Updater /g p /f ./Template.ods` (`/g y` is Yu-Gi-Oh!, `/g m` is Magic: The Gathering, `/g p` is Pokémon; defaults to Yu-Gi-Oh!)
-- /p to specify the price source, for example: `./PlutoPrice-Updater /p c /f ./Template.ods` (`/p t` is TCGplayer with Cardmarket as backup, `/p c` is Cardmarket only; defaults to TCGplayer)
-- /noimages to skip adding card images, even if the sheet has an Image column
-- /carddb to download the latest [card database](#card-database), for example: `./PlutoPrice-Updater /carddb`. On its own it just downloads the database; with /f or /d it then updates prices as normal
-- /log to log output to a file, for example: `./PlutoPrice-Updater /f ./Template.ods /log ./log.txt`
-- /q, /quiet, /s, /silent all allow you to run silently with no console output at all, for example `./PlutoPrice-Updater /f ./Template.ods /s`
-
-### Example Spreadsheet
-
-<!-- template-table:start -->
-
-| Image | Release Date | Game | Set Name | Set Code | Card Price (£) | Price Override (£) | Price Updated | Price Source | Cardmarket ID | TCGplayer ID | Rarity | Edition Wanted | Own? | Edition Owned | Condition | Bought For (£) | Collection Value (£) | Remaining Cards |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/100000000000019000000244EF4E4475.jpg" alt="LOB-001" height="64"> | 03/08/2002 | Yu-Gi-Oh! | Legend of Blue-Eyes White Dragon | LOB-001 | £91.54 |  | 2026-12-07 | TCGplayer (Unlimited) | 102241 | 21792 | Ultra Rare | 1st Edition | ✔ | Unlimited | NM | Pulled | £7,256.11 | 1 |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/100000000000019900000258691BFA51.jpg" alt="CSOC-EN039" height="64"> | 11/18/2008 | Yu-Gi-Oh! | Crossroads of Chaos | CSOC-EN039 | £315.50 |  | 2026-12-07 | TCGplayer (Unlimited) | 108490 | 28432 | Ghost Rare | 1st Edition | ✔ | 1st Edition | NM | £500.00 | Amount Spent (£) | Upgrades Remaining |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/100000000000019A000002583635EE50.jpg" alt="NKC1-EN002" height="64"> | 09/12/2025 | Yu-Gi-Oh! | Nike Collaboration Cards (special) | NKC1-EN002 | £308.90 |  | 2026-12-07 | TCGplayer (Limited) | 845882 | 682794 | Prismatic Secret Rare | LIMITED EDITION | ✔ | PSA10 | NM | £200.00 | £6,300.00 | 1 |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/1000000000000145000001C2D0C05B4F.jpg" alt="BS 4" height="64"> | 01/09/1999 | Pokémon | Base Set | BS 4 | £593.76 |  | 2026-12-07 | TCGplayer (Holofoil) | 660224 | 42382 | Holo rare | 1st Edition | ✖ | ✖ | LP |  | Amount to Complete Collection (£) | Total Cards |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000001AF00000258CC53E96F.jpg" alt="PAF 232" height="64"> | 01/26/2024 | Pokémon | Paldean Fates | PAF 232 | £574.23 |  | 2026-12-07 | TCGplayer (Holofoil) | 751779 | 534919 | SIR |  | ✔ | PSA9 | NM | £600.00 | £593.76 | 7 |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000001AF0000025879D6A61F.jpg" alt="LEA" height="64"> | 08/05/1993 | MTG | Alpha | LEA | £5,965.94 |  | 2026-12-07 | Cardmarket | 5465 | 1042 | Rare |  | ✔ | ✔ | MP | £5,000.00 |  | % of Cards Owned |
-|  | 06/26/2002 | Yu-Gi-Oh! | Metal Raiders | MRD-018 |  |  |  |  | 102054 | 21762 | Ultra Rare | 1st Edition | ✔ | 1st Edition |  |  |  | 85.71% |
-
-<!-- template-table:end -->
 
 #### Changelog
 
 #### Latest Update
+
+**Version 5.4.0.0**
+
+- **_5.4.0.0_** Mac version: each release has `PlutoPriceUpdater-macOS-arm64.zip` for Apple Silicon Macs and `PlutoPriceUpdater-macOS-x64.zip` for Intel Macs (macOS 14 or later). Drag the app into Applications; the first time, macOS asks you to allow it in System Settings → Privacy & Security. It updates itself like the Windows installer: click the version link when a new version is out and it downloads the update, checks its signature, replaces itself and reopens.
+- **_5.4.0.0_** New Collection on the Collection tab: choose where to save it, and you get an empty collection spreadsheet with all the columns, totals and formatting of Template.ods, ready for + Add card. No need to download the template.
+- **_5.4.0.0_** Remove a card from your collection: select it on the Collection tab and press Remove from collection. Its row is deleted, the cards below move up a row (with their prices and pictures), and the totals update. A backup is made first.
+- **_5.4.0.0_** Update Prices writes which version of PlutoPrice Updater it ran with into the spreadsheet, under an "Updated With" label below the summary cells (Remaining Cards, % of Cards Owned...). Move the label anywhere you like: the version is always written in the cell below it. The log starts with the version too.
+- **_5.4.0.0_** The Collection tab's Edition list and quick buttons only offer the editions a card was really printed in (1st Edition, LIMITED EDITION, Unlimited), going by the card database: Dark Beginning 1 only offers Unlimited, and modern Pokémon cards offer neither 1st Edition nor Unlimited. ✔, ✖ and the PSA grades are always there, and so is whatever the row already says. Hover over the list to see what the database says. Without the card database every edition is offered as before.
+- **_5.4.0.0_** The card database can be corrected by hand: pairs of Cardmarket and TCGplayer IDs that have been checked are kept in the repository and override the database's own guesses. The first ones fix Dark Magician Girl LDS3-EN082 (Red/Blue) and MP24-EN009/EN053, Red-Eyes Black Dragon RP01-EN011 and Black Rose Dragon CSOC-EN039 (Ghost Rare), the Hidden Fates Eevees 48 and 49 and the regular and Pokémon Center Eevee SVP 173 (which TCGdex had swapped), and link promos that weren't linked before (RDS-ENSE2, BPT-005, PCJ-EN001, LEDU-EN000, NKC1-EN002, and Eevee promos, World Championship deck cards and Prize Pack cards).
+- **_5.4.0.0_** Update Prices matches cards to TCGplayer using the card database, in the app and on the CLI, so new cards are matched straight away instead of by searching TCGplayer. It only trusts a link when the database is sure of it and it agrees with the row's Set Code and Rarity (and special foils like Cosmos or Cracked Ice). Otherwise a card matched before keeps its old match, and the database's guess is used only for cards that have never been matched. A TCGplayer ID in the sheet always wins. Where the database knows several TCGplayer products for a card, it picks the one matching the row's set code, rarity, edition (1st Edition), Reverse Holo, stamp or etched finish.
+- **_5.4.0.0_** Magic: The Gathering cards are matched to TCGplayer much faster the first time: the card database now knows which TCGplayer set each card is in (from Scryfall), so there's no need to search every set. A Template.ods with an empty cache went from 16 to 3 seconds.
+- **_5.4.0.0_** The README is reorganised: a short Getting started at the top, and everything else under Advanced in sections you can open, plus a new screenshot of Add card (also on the website).
+- **_5.4.0.0_** The card database links Yu-Gi-Oh! cards that Cardmarket and TCGplayer call by different names, by their set code. For example Cardmarket's "Black Dragon's Chick" is TCGplayer's "Red-Eyes B. Chick", so SOD-EN017, SD1-EN007, DR3-EN017 and SDDC-EN007 are now linked, and so are 82 other cards.
+- **_5.4.0.0_** Update Prices downloads the card database the first time and when it's a week old, so CLI and server runs get the same matching and Cardmarket pictures as the app.
+- **_5.4.0.0_** Pictures that are no longer used are dropped from .ods files when they're saved, instead of staying inside the file.
+- **_5.4.0.0_** Add card marks a card as already in the spreadsheet as soon as you've added it, instead of only after closing and reopening Add card.
+- **_5.4.0.0_** Add card marks a Yu-Gi-Oh! card as already in the spreadsheet when TCGplayer only has one edition of it, even if the row's Edition Wanted says another (Dark Beginning 1 is only Unlimited, so a 1st Edition DB1-EN126 row is the same card).
+
+
+#### Older Updates
+
+<details markdown="1">
+<summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
 
 **Version 5.3.0.0**
 
@@ -273,12 +305,6 @@ Run the executable from a terminal using these commands for headless use (same o
 - **_5.3.0.0_** Update Prices also prices rows that have a TCGplayer ID but no Cardmarket ID, from TCGplayer.
 - **_5.3.0.0_** Cardmarket pictures are found again: their folder is the card's Cardmarket expansion, which the card database knows, instead of a folder guessed from the set code. Without the card database the old guesses are still tried.
 - **_5.3.0.0_** The Owned, Needs upgrade and Not owned filters on the Collection tab no longer have their counts cut off when a long file name wraps the toolbar.
-
-
-#### Older Updates
-
-<details markdown="1">
-<summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
 
 **Version 5.2.0.0**
 

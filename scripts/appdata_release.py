@@ -36,7 +36,7 @@ def main():
             print(f"No changelog section for {version}, adding it without notes")
         notes = entry["notes"] if entry else []
     else:
-        entry = next((v for v in full if not re.search(r"\db\d+$", v["name"])), None)
+        entry = next((v for v in full if not re.search(r"\db\d+$", v["name"]) and v["name"].lower() != "unreleased"), None)
         if entry is None:
             sys.exit("CHANGELOG.md doesn't have any versions in it")
         version, notes = entry["name"], entry["notes"]

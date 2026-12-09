@@ -1,4 +1,4 @@
-name: Release Windows Build
+name: Release Windows and macOS Builds
 
 on:
   push:
@@ -66,8 +66,14 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  update-xml:
+  build-macos:
     needs: build
+    uses: ./.github/workflows/release-macos.yml
+    secrets: inherit
+
+  update-xml:
+    needs: [build, build-macos]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
 
     steps:
@@ -84,7 +90,15 @@ jobs:
 
       # Full releases set update.xml, betas set update-beta.xml.
       - name: Update update.xml or update-beta.xml
-        run: python3 scripts/update_xml.py "$GITHUB_REF_NAME"
+        env:
+          MAC_BUILT: ${{ needs.build-macos.result == 'success' }}
+        run: |
+          if [ "$MAC_BUILT" = "true" ]; then
+            python3 scripts/update_xml.py "$GITHUB_REF_NAME" --mac
+          else
+            echo "::warning::The macOS build failed, so update.xml won't offer Mac updates for this release"
+            python3 scripts/update_xml.py "$GITHUB_REF_NAME"
+          fi
 
       - name: Commit update.xml or update-beta.xml
         run: |

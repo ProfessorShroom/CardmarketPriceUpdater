@@ -28,3 +28,7 @@ cards.db.gz
 
 # Working notes
 docs/
+
+# Python bytecode
+__pycache__/
+*.pyc
