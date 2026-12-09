@@ -51,10 +51,13 @@ sign() {
 }
 
 echo "Signing with ${identity/#-/an ad-hoc signature}"
+main_exe="$app/Contents/MacOS/PlutoPrice-Updater"
 while IFS= read -r -d '' file; do
-  if file -b "$file" | grep -q "Mach-O"; then
-    sign "$file"
+  [ "$file" = "$main_exe" ] && continue
+  if ! file -b "$file" | grep -q "Mach-O"; then
+    chmod -x "$file"
   fi
+  sign "$file"
 done < <(find "$app/Contents/MacOS" -type f -print0)
 sign "$app"
 codesign --verify --deep --strict --verbose=2 "$app"

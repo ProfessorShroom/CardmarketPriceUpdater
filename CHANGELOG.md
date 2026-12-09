@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.4.0.1
+
+### Fixed
+- The Mac version for Intel Macs (`PlutoPriceUpdater-macOS-x64.zip`) is now built with each release. In 5.4.0.0 its build failed while signing the app, so only the Apple Silicon version was available.
+
 ## 5.4.0.0
 
 ### Added
