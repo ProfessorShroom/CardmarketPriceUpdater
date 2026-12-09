@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <item>
-    <version>5.4.0.0</version>
+    <version>5.4.0.1</version>
     <url>https://github.com/ProfessorShroom/PlutoPriceUpdater/releases/latest/download/PlutoPriceUpdater-Setup.exe</url>
     <portableUrl>https://github.com/ProfessorShroom/PlutoPriceUpdater/releases/latest/download/PlutoPriceUpdater.exe</portableUrl>
+    <macArm64Url>https://github.com/ProfessorShroom/PlutoPriceUpdater/releases/latest/download/PlutoPriceUpdater-macOS-arm64.zip</macArm64Url>
+    <macX64Url>https://github.com/ProfessorShroom/PlutoPriceUpdater/releases/latest/download/PlutoPriceUpdater-macOS-x64.zip</macX64Url>
     <changelog>https://github.com/ProfessorShroom/PlutoPriceUpdater/blob/main/README.md#changelog</changelog>
     <mandatory>false</mandatory>
 </item>
