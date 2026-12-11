@@ -274,8 +274,9 @@ The currency, price source, price type, default game and dark mode you pick in t
 
 #### Latest Update
 
-**Version 5.4.0.1 / 5.4.0.0**
+**Version 5.4.0.2 / 5.4.0.1 / 5.4.0.0**
 
+- **_5.4.0.2_** Fixed edition labels in the collection view, so it now displays 1st Edition, not 1st, etc.
 - **_5.4.0.1_** The Mac version for Intel Macs (`PlutoPriceUpdater-macOS-x64.zip`) is now built with each release. In 5.4.0.0 its build failed while signing the app, so only the Apple Silicon version was available.
 - **_5.4.0.0_** Mac version: each release has `PlutoPriceUpdater-macOS-arm64.zip` for Apple Silicon Macs and `PlutoPriceUpdater-macOS-x64.zip` for Intel Macs (macOS 14 or later). Drag the app into Applications; the first time, macOS asks you to allow it in System Settings → Privacy & Security. It updates itself like the Windows installer: click the version link when a new version is out and it downloads the update, checks its signature, replaces itself and reopens.
 - **_5.4.0.0_** New Collection on the Collection tab: choose where to save it, and you get an empty collection spreadsheet with all the columns, totals and formatting of Template.ods, ready for + Add card. No need to download the template.
