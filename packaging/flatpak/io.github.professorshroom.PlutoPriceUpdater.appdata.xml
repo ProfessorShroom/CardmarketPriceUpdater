@@ -32,6 +32,13 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="5.4.0.3" date="2026-12-11">
+      <description>
+        <ul>
+          <li>Under "Price Source", TCGPlayer is now named correctly.</li>
+        </ul>
+      </description>
+    </release>
     <release version="5.4.0.2" date="2026-12-11">
       <description>
         <ul>
