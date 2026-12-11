@@ -68,11 +68,11 @@ namespace PlutoPrice_Updater
             };
 
             VersionText = Join(" · ", ShortEdition(card.EditionWanted),
-                card.Rarity.Contains("Reverse", StringComparison.OrdinalIgnoreCase) ? "Rev Holo" : "");
+                card.Rarity.Contains("Reverse", StringComparison.OrdinalIgnoreCase) ? "Reverse Holo" : "");
 
             string grade = card.Edition.Replace(" ", "").ToUpperInvariant();
-            bool psa10 = card.Status == CardStatus.Owned && grade == "PSA10";
-            bool psa9 = card.Status == CardStatus.Owned && grade == "PSA9";
+            bool psa10 = card.Status == CardStatus.Owned && grade == "PSA 10";
+            bool psa9 = card.Status == CardStatus.Owned && grade == "PSA 9";
 
             StatusBrush = card.Status switch
             {
@@ -150,9 +150,9 @@ namespace PlutoPrice_Updater
         {
             string e = edition.Trim();
             if (e.Length == 0 || e == "✔" || CollectionReader.IsCross(e)) return string.Empty;
-            if (e.StartsWith("1st", StringComparison.OrdinalIgnoreCase)) return "1st";
-            if (e.Equals("Unlimited", StringComparison.OrdinalIgnoreCase)) return "Unlim";
-            if (e.StartsWith("Limited", StringComparison.OrdinalIgnoreCase)) return "Limited";
+            if (e.StartsWith("1st", StringComparison.OrdinalIgnoreCase)) return "1st Edition";
+            if (e.Equals("Unlimited", StringComparison.OrdinalIgnoreCase)) return "Unlimited";
+            if (e.StartsWith("Limited", StringComparison.OrdinalIgnoreCase)) return "LIMITED EDITION";
             return e;
         }
 

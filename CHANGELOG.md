@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.4.0.2
+
+### Fixed
+- Fixed edition labels in the collection view, so it now displays 1st Edition, not 1st, etc.
+
 ## 5.4.0.1
 
 ### Fixed
