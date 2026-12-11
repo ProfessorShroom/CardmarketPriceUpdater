@@ -58,7 +58,7 @@ namespace PlutoPrice_Updater
 
             var sources = new List<PriceSourceItem>
             {
-                new(PriceSource.TCGplayer, "TCGplayer (Cardmarket backup)"),
+                new(PriceSource.TCGplayer, "TCGPlayer (Cardmarket backup)"),
                 new(PriceSource.Cardmarket, "Cardmarket only"),
             };
             PriceSourceCombo.ItemsSource = sources;

@@ -301,7 +301,7 @@ namespace PlutoPrice_Updater.Core
                     if (tcgPrices.TryGetValue(r, out var tcg))
                     {
                         value = tcg.Usd * usdToTarget;
-                        source = tcg.LowestListing ? $"TCGplayer ({tcg.SubType}, lowest listing)" : $"TCGplayer ({tcg.SubType})";
+                        source = tcg.LowestListing ? $"TCGPlayer ({tcg.SubType}, lowest listing)" : $"TCGPlayer ({tcg.SubType})";
                         fromTcg++;
                         if (tcg.LowestListing)
                             fromListings++;

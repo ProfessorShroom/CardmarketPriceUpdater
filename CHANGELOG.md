@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.4.0.3
+
+### Fixed
+- Under "Price Source", TCGPlayer is now named correctly.
+
 ## 5.4.0.2
 
 ### Fixed
