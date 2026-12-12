@@ -26,6 +26,13 @@
     <Style Selector="ToggleButton.chip:not(:checked) Ellipse">
       <Setter Property="Opacity" Value="0.35" />
     </Style>
+    <Style Selector="Ellipse.priceDot">
+      <Setter Property="Fill" Value="#00B050" />
+    </Style>
+    <Style Selector="ToggleButton.chip:not(:checked) Ellipse.priceDot">
+      <Setter Property="Fill" Value="#C00000" />
+      <Setter Property="Opacity" Value="1" />
+    </Style>
 
     <Style Selector="TextBox /template/ Border#PART_BorderElement">
       <Setter Property="Background" Value="{DynamicResource InputBg}" />
@@ -132,8 +139,16 @@
           <ComboBox x:Name="SortCombo" Width="190" Margin="0,0,8,4" VerticalAlignment="Center" />
         </WrapPanel>
 
-        <TextBlock x:Name="FileText" Grid.Column="1" Classes="muted" VerticalAlignment="Center"
-                   TextTrimming="CharacterEllipsis" MaxWidth="360" Margin="10,0,0,4" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center"
+                    Margin="10,0,0,4">
+          <StackPanel x:Name="StaleIndicator" Orientation="Horizontal" Spacing="7" IsVisible="False"
+                      VerticalAlignment="Center">
+            <Ellipse Width="9" Height="9" Fill="#F0B060" VerticalAlignment="Center" />
+            <TextBlock x:Name="StaleText" Classes="warn" FontSize="12" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock x:Name="FileText" Classes="muted" VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis" MaxWidth="360" />
+        </StackPanel>
       </Grid>
     </Border>
 
@@ -157,7 +172,7 @@
           </StackPanel>
         </ToggleButton>
 
-        <ToggleButton x:Name="ShowNotOwned" Classes="chip" IsChecked="True" Margin="0,0,16,4"
+        <ToggleButton x:Name="ShowNotOwned" Classes="chip" IsChecked="True" Margin="0,0,8,4"
                       ToolTip.Tip="Cards you haven't bought yet (✖)">
           <StackPanel Orientation="Horizontal" Spacing="7">
             <Ellipse Width="9" Height="9" Fill="#C00000" VerticalAlignment="Center" />
@@ -165,16 +180,20 @@
           </StackPanel>
         </ToggleButton>
 
+        <ToggleButton x:Name="ShowPricesToggle" Classes="chip" IsChecked="True" Margin="0,0,16,4"
+                      ToolTip.Tip="Show or hide the price under each card">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <Ellipse Classes="priceDot" Width="9" Height="9" VerticalAlignment="Center" />
+            <TextBlock Text="Prices" VerticalAlignment="Center" />
+          </StackPanel>
+        </ToggleButton>
+
         <Button x:Name="OnlyUpgradeButton" Classes="flat" Content="Only upgrades" Margin="0,0,6,4"
                 Padding="10,5" FontSize="12" />
         <Button x:Name="OnlyNotOwnedButton" Classes="flat" Content="Only not owned" Margin="0,0,6,4"
                 Padding="10,5" FontSize="12" />
-        <Button x:Name="ShowAllButton" Classes="flat" Content="Show all" Margin="0,0,16,4"
+        <Button x:Name="ShowAllButton" Classes="flat" Content="Show all" Margin="0,0,6,4"
                 Padding="10,5" FontSize="12" />
-
-        <ToggleButton x:Name="ShowPricesToggle" Classes="chip" IsChecked="True" Margin="0,0,8,4"
-                      Content="Prices"
-                      ToolTip.Tip="Show or hide the price under each card" />
       </WrapPanel>
     </Border>
 

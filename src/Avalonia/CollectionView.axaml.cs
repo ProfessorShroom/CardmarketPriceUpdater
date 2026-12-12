@@ -428,6 +428,7 @@ namespace PlutoPrice_Updater
                 Select(null);
                 _data = null;
                 _tiles = new();
+                UpdateStaleIndicator();
                 CardList.ItemsSource = null;
                 EmptyText.Text = $"Could not make {Path.GetFileName(path)}:{Environment.NewLine}{ex.Message}";
                 EmptyPanel.IsVisible = true;
@@ -657,6 +658,45 @@ namespace PlutoPrice_Updater
                 await LoadAsync(files[0].Path.LocalPath);
         }
 
+        private static readonly string[] SheetDateFormats = { "yyyy-MM-dd", "dd/MM/yyyy", "dd.MM.yyyy", "d/M/yyyy", "d.M.yyyy" };
+
+        private static DateTime? ParseSheetDate(string text)
+        {
+            string t = text.Trim();
+            if (t.Length == 0)
+                return null;
+            if (DateTime.TryParseExact(t, SheetDateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var exact))
+                return exact.Date;
+            if (DateTime.TryParse(t, CultureInfo.CurrentCulture, DateTimeStyles.None, out var loose))
+                return loose.Date;
+            return null;
+        }
+
+        private void UpdateStaleIndicator()
+        {
+            if (_data == null)
+            {
+                StaleIndicator.IsVisible = false;
+                return;
+            }
+
+            DateTime? latest = _data.Cards
+                .Select(c => ParseSheetDate(c.PriceUpdated))
+                .Where(d => d != null)
+                .DefaultIfEmpty(null)
+                .Max();
+
+            bool stale = latest == null || latest.Value < DateTime.Now.Date;
+            StaleIndicator.IsVisible = stale;
+            if (!stale)
+                return;
+
+            StaleText.Text = "Prices not updated today";
+            ToolTip.SetTip(StaleIndicator, latest == null
+                ? "No price update date found in this sheet"
+                : $"Last price update: {latest.Value:yyyy-MM-dd}");
+        }
+
         public async Task LoadAsync(string path)
         {
             OpenButton.IsEnabled = ReloadButton.IsEnabled = false;
@@ -681,6 +721,7 @@ namespace PlutoPrice_Updater
                 FileText.Text = Path.GetFileName(path) +
                         (data.SheetName.Length > 0 ? $" - {data.SheetName}" : "");
                 ToolTip.SetTip(FileText, path);
+                UpdateStaleIndicator();
 
                 int? selectedRow = _selected?.Card.Row;
                 _selected = null;
@@ -695,6 +736,7 @@ namespace PlutoPrice_Updater
             {
                 _data = null;
                 _tiles = new();
+                UpdateStaleIndicator();
                 Select(null);
                 EmptyText.Text = $"Could not open {Path.GetFileName(path)}:{Environment.NewLine}{ex.Message}";
                 EmptyPanel.IsVisible = true;
