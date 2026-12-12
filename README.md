@@ -276,6 +276,16 @@ The currency, price source, price type, default game and dark mode you pick in t
 
 #### Latest Update
 
+**Version 5.4.1.0**
+
+- **_5.4.1.0_** You can now hide the price of the card below the image in the collection tab.
+
+
+#### Older Updates
+
+<details markdown="1">
+<summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
+
 **Version 5.4.0.3 / 5.4.0.2 / 5.4.0.1 / 5.4.0.0**
 
 - **_5.4.0.3_** Under "Price Source", TCGPlayer is now named correctly.
@@ -295,12 +305,6 @@ The currency, price source, price type, default game and dark mode you pick in t
 - **_5.4.0.0_** Pictures that are no longer used are dropped from .ods files when they're saved, instead of staying inside the file.
 - **_5.4.0.0_** Add card marks a card as already in the spreadsheet as soon as you've added it, instead of only after closing and reopening Add card.
 - **_5.4.0.0_** Add card marks a Yu-Gi-Oh! card as already in the spreadsheet when TCGplayer only has one edition of it, even if the row's Edition Wanted says another (Dark Beginning 1 is only Unlimited, so a 1st Edition DB1-EN126 row is the same card).
-
-
-#### Older Updates
-
-<details markdown="1">
-<summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
 
 **Version 5.3.0.0**
 

@@ -32,6 +32,13 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="5.4.1.0" date="2026-12-12">
+      <description>
+        <ul>
+          <li>You can now hide the price of the card below the image in the collection tab.</li>
+        </ul>
+      </description>
+    </release>
     <release version="5.4.0.3" date="2026-12-11">
       <description>
         <ul>
