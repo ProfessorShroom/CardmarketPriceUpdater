@@ -276,15 +276,20 @@ The currency, price source, price type, default game and dark mode you pick in t
 
 #### Latest Update
 
-**Version 5.4.1.0**
+**Version 5.4.2.0**
 
-- **_5.4.1.0_** You can now hide the price of the card below the image in the collection tab.
+- **_5.4.2.0_** A "Prices not updated today" warning now shows at the top of the collection tab, next to the file name, when none of the cards in the sheet have today's date under Price Updated. Hover over it to see the date of the last price update.
+- **_5.4.2.0_** The Prices button on the collection tab now sits with the other filter buttons and has a dot like they do: green when prices are shown, red when they're hidden.
 
 
 #### Older Updates
 
 <details markdown="1">
 <summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
+
+**Version 5.4.1.0**
+
+- **_5.4.1.0_** You can now hide the price of the card below the image in the collection tab.
 
 **Version 5.4.0.3 / 5.4.0.2 / 5.4.0.1 / 5.4.0.0**
 
