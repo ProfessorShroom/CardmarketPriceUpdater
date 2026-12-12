@@ -94,6 +94,9 @@
     <Style Selector="TextBlock.warn">
       <Setter Property="Foreground" Value="#F0B060" />
     </Style>
+    <Style Selector="ItemsControl.hidePrices TextBlock.price">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
     <Style Selector="TextBlock.stat">
       <Setter Property="Foreground" Value="White" />
       <Setter Property="FontSize" Value="15" />
@@ -166,8 +169,12 @@
                 Padding="10,5" FontSize="12" />
         <Button x:Name="OnlyNotOwnedButton" Classes="flat" Content="Only not owned" Margin="0,0,6,4"
                 Padding="10,5" FontSize="12" />
-        <Button x:Name="ShowAllButton" Classes="flat" Content="Show all" Margin="0,0,6,4"
+        <Button x:Name="ShowAllButton" Classes="flat" Content="Show all" Margin="0,0,16,4"
                 Padding="10,5" FontSize="12" />
+
+        <ToggleButton x:Name="ShowPricesToggle" Classes="chip" IsChecked="True" Margin="0,0,8,4"
+                      Content="Prices"
+                      ToolTip.Tip="Show or hide the price under each card" />
       </WrapPanel>
     </Border>
 
@@ -241,7 +248,7 @@
                     <TextBlock Text="{Binding Subtitle}" Classes="muted" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding Meta}" Classes="muted" TextTrimming="CharacterEllipsis" />
 
-                    <TextBlock Text="{Binding PriceText}" Foreground="White" Margin="0,6,0,2"
+                    <TextBlock Classes="price" Text="{Binding PriceText}" Foreground="White" Margin="0,6,0,2"
                                FontSize="18" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
 
                     <Border Background="{Binding StatusBrush}" CornerRadius="10" Padding="8,2"

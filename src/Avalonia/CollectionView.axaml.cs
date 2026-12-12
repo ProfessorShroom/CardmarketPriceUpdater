@@ -252,6 +252,17 @@ namespace PlutoPrice_Updater
             ShowUpgrade.IsCheckedChanged += (_, __) => Refresh();
             ShowNotOwned.IsCheckedChanged += (_, __) => Refresh();
 
+            ShowPricesToggle.IsChecked = AppConfig.Load().ShowPrices;
+            CardList.Classes.Set("hidePrices", ShowPricesToggle.IsChecked != true);
+            ShowPricesToggle.IsCheckedChanged += (_, __) =>
+            {
+                bool show = ShowPricesToggle.IsChecked == true;
+                CardList.Classes.Set("hidePrices", !show);
+                var cfg = AppConfig.Load();
+                cfg.ShowPrices = show;
+                cfg.Save();
+            };
+
             OnlyUpgradeButton.Click += (_, __) => SetStatusFilter(false, true, false);
             OnlyNotOwnedButton.Click += (_, __) => SetStatusFilter(false, false, true);
             ShowAllButton.Click += (_, __) => SetStatusFilter(true, true, true);

@@ -32,6 +32,9 @@ namespace PlutoPrice_Updater.Core
         [JsonPropertyName("darkMode")]
         public bool DarkMode { get; set; } = false;
 
+        [JsonPropertyName("showPrices")]
+        public bool ShowPrices { get; set; } = true;
+
         [JsonPropertyName("maxRetries")]
         public int MaxRetries { get; set; } = 3;
 

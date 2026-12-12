@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.4.1.0
+
+### Added
+- You can now hide the price of the card below the image in the collection tab.
+
 ## 5.4.0.3
 
 ### Fixed
